@@ -1,82 +1,68 @@
-'use strict';
+// Progressive enhancement only: every section and link works without this file.
+// The js class is set by an inline script in <head> so layout does not shift after load.
 
-// Recorded development results. No model inference happens in this portfolio.
-const results = Object.freeze({
-  dense: { mrr: 0.9102, hit3: 98.89, label: 'DENSE / SEMANTIC SEARCH', title: 'The strongest overall result on this development set.', description: 'BGE-small embeddings and Qdrant retrieved the relevant passage within the top three for 98.9% of the 90 scored queries.', note: 'The 3.7 ms median covers CPU query embedding and in-memory dense search only. It is not end-to-end answer latency.' },
-  bm25: { mrr: 0.81, hit3: 84.44, label: 'BM25 / LEXICAL SEARCH', title: 'A useful baseline for exact wording.', description: 'BM25 found the relevant passage within the top three for 84.4% of the 90 scored queries. Terminology mismatch is one reason to compare a lexical baseline with semantic retrieval.', note: 'This is a recorded synthetic development result. It does not establish performance on real user documents.' },
-  hybrid: { mrr: 0.9001, hit3: 94.44, label: 'HYBRID / RECIPROCAL RANK FUSION', title: 'Adding fusion did not beat dense retrieval overall.', description: 'RRF combined dense and lexical rankings, reaching MRR 0.900 and Hit@3 94.4%. The result supports comparing retrieval choices rather than assuming that a larger pipeline is better.', note: 'The historical 0.36 ms hybrid timing used cached embeddings. It cannot be fairly compared with the uncached dense timing.' },
-});
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const AUTOPLAY_DELAY_MS = 700;
 
-const tabs = [...document.querySelectorAll('[data-method]')];
-const metricSelect = document.getElementById('metric-select');
-let selectedMethod = 'dense';
+/** ShopRank sheet: move the same rows between keyword order and ShopRank order. */
+function setupRerank(root) {
+  const rows = [...root.querySelectorAll('.rr')];
+  const buttons = [...root.querySelectorAll('[data-order]')];
+  const summary = root.querySelector('[data-rr-summary]');
+  if (!rows.length || !buttons.length) return;
+  // Rows move by transform only (re-ordering the DOM would cancel the transition), so the visual list is hidden
+  // from assistive tech and a text summary of the visible top 8 is kept in step instead.
+  root.querySelector('.rerank-list').setAttribute('aria-hidden', 'true');
 
-function updateComparison() {
-  const metric = metricSelect.value;
-  if (!['mrr', 'hit3'].includes(metric) || !results[selectedMethod]) return;
-  const chosen = results[selectedMethod];
-  for (const row of document.querySelectorAll('[data-pipeline]')) {
-    const method = row.dataset.pipeline;
-    const value = results[method][metric];
-    row.querySelector('.chart-value').textContent = metric === 'mrr' ? value.toFixed(3) : `${value.toFixed(1)}%`;
-    row.querySelector('.chart-bar').style.setProperty('--bar', `${metric === 'mrr' ? value * 100 : value}%`);
-    row.classList.toggle('is-active', method === selectedMethod);
+  function show(order, announce = false) {
+    for (const row of rows) {
+      const pos = Number(row.dataset[order]);
+      row.style.setProperty('--pos', String(pos));
+      row.querySelector('.rr-pos').textContent = String(pos);
+      row.classList.toggle('is-top', order === 's' && pos <= 3);
+    }
+    if (summary && announce) {
+      const top = [...rows].sort((a, b) => Number(a.dataset[order]) - Number(b.dataset[order])).slice(0, 8);
+      const name = order === 's' ? 'ShopRank order' : 'Keyword search order';
+      summary.textContent = `${name}: ` + top.map((r, i) =>
+        `${i + 1}. ${r.querySelector('.rr-title').textContent} (${r.querySelector('.mark').getAttribute('aria-label')})`).join('; ');
+    }
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.order === order));
   }
-  document.getElementById('chart-caption').textContent = metric === 'mrr' ? 'Mean reciprocal rank · higher is better' : 'Relevant passage in the top three · 90 scored queries';
-  document.querySelector('.insight-eyebrow').textContent = chosen.label;
-  const number = document.querySelector('.insight-number');
-  number.replaceChildren(document.createTextNode(metric === 'mrr' ? `${chosen.mrr.toFixed(3)} ` : `${chosen.hit3.toFixed(1)}% `));
-  const unit = document.createElement('span');
-  unit.textContent = metric === 'mrr' ? 'MRR' : 'Hit@3';
-  number.append(unit);
-  document.querySelector('#pipeline-insight h3').textContent = chosen.title;
-  document.querySelector('.insight-description').textContent = chosen.description;
-  document.querySelector('.insight-footnote').textContent = chosen.note;
-  document.getElementById('pipeline-insight').setAttribute('aria-labelledby', `tab-${selectedMethod}`);
-  for (const tab of tabs) {
-    const active = tab.dataset.method === selectedMethod;
-    tab.setAttribute('aria-selected', String(active));
-    tab.tabIndex = active ? 0 : -1;
-  }
+
+  for (const b of buttons) b.addEventListener('click', () => show(b.dataset.order, true));
+
+  // Start in keyword order, then re-rank once when the sheet comes into view.
+  show('b');
+  if (reduceMotion.matches || !('IntersectionObserver' in window)) { show('s'); return; }
+  const io = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    setTimeout(() => show('s'), AUTOPLAY_DELAY_MS);
+  }, { threshold: 0.55 });
+  io.observe(root);
 }
 
-for (const tab of tabs) {
-  tab.addEventListener('click', () => { selectedMethod = tab.dataset.method; updateComparison(); });
-  tab.addEventListener('keydown', (event) => {
-    const index = tabs.indexOf(tab);
-    let next;
-    if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
-    else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = tabs.length - 1;
-    else return;
-    event.preventDefault();
-    selectedMethod = tabs[next].dataset.method;
-    updateComparison();
-    tabs[next].focus();
+function setupCopy(button) {
+  const status = button.parentElement.querySelector('.copy-status');
+  const value = button.dataset.copy;
+  button.addEventListener('click', async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(value);
+      status.textContent = 'Email copied.';
+    } catch {
+      status.textContent = `Copy failed. Select ${value} above, or use the email link.`;
+    }
   });
+  button.disabled = false;
 }
-metricSelect.addEventListener('change', updateComparison);
-// Enable dependent controls only after their handlers are installed.
-metricSelect.disabled = false;
-for (const tab of tabs) tab.disabled = false;
 
-document.getElementById('copy-email').addEventListener('click', async () => {
-  const status = document.getElementById('copy-status');
-  try {
-    if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
-    await navigator.clipboard.writeText('jasirlvl@gmail.com');
-    status.textContent = 'Email copied.';
-  } catch {
-    status.textContent = 'Select and copy jasirlvl@gmail.com, or use the email link.';
-  }
-});
-document.getElementById('copy-email').disabled = false;
-
-// Progressive enhancement: section navigation remains ordinary anchors.
-if ('IntersectionObserver' in window) {
-  const links = [...document.querySelectorAll('.site-header nav a[href^="#"]')];
-  const observer = new IntersectionObserver((entries) => {
+function setupNavHighlight() {
+  if (!('IntersectionObserver' in window)) return;
+  const links = [...document.querySelectorAll('.topbar nav a[href^="#"]')];
+  const targets = ['cover', 'work', 'evidence', 'about', 'contact'].map((id) => document.getElementById(id)).filter(Boolean);
+  const io = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
       for (const link of links) {
@@ -84,6 +70,36 @@ if ('IntersectionObserver' in window) {
         else link.removeAttribute('aria-current');
       }
     }
-  }, { rootMargin: '-15% 0px -65% 0px' });
-  for (const section of document.querySelectorAll('main > section[id]')) observer.observe(section);
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  for (const t of targets) io.observe(t);
+}
+
+/** Portrait sheet: draw the plate in once, with a glowing scan line, when it first scrolls into view. */
+function setupPortrait(root) {
+  if (reduceMotion.matches || !('IntersectionObserver' in window)) { root.classList.add('is-drawn'); return; }
+  const io = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    const plate = root.querySelector('.plate');
+    root.style.setProperty('--plate-h', `${plate.getBoundingClientRect().height}px`);
+    root.classList.add('is-drawn');
+  }, { threshold: 0.45 });
+  io.observe(root);
+}
+
+const portrait = document.querySelector('[data-portrait]');
+if (portrait) setupPortrait(portrait);
+
+const rerank = document.querySelector('[data-rerank]');
+if (rerank) setupRerank(rerank);
+const copyButton = document.querySelector('[data-copy]');
+if (copyButton) setupCopy(copyButton);
+setupNavHighlight();
+
+// The cover drawing loads after first paint so the headline stays the largest paint.
+const hero = document.querySelector('[data-hero]');
+if (hero) {
+  const start = () => import('/hero.js').then((m) => m.startHero(hero)).catch(() => { hero.dataset.state = 'failed'; });
+  if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1200 });
+  else setTimeout(start, 300);
 }
