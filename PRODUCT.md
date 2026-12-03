@@ -20,26 +20,25 @@ and how to reach him after one screen; an engineer reaches a project's numbers, 
 
 ## Positioning
 Every number on the page comes from the project's own repository, names its split and its baseline, and says what it
-does not establish. The work spans the applied-AI stack: a local LLM agent (CausaOps), learning-to-rank with model
+does not establish. The work spans the applied-AI stack: a local LLM agent (BugTrace, formerly CausaOps), learning-to-rank with model
 compression (ShopRank), LLM + hybrid RAG in production (Jruva), OCR + LLM grading (ExamEval) and tabular ML serving
 (CustomerIQ). Measuring honestly is the through-line, not hype.
 
 ## Operating Context
 Visitors arrive from a resume, LinkedIn, GitHub or a job portal. Outbound links: GitHub (github.com/jasirjru),
 LinkedIn (linkedin.com/in/jasirjru), Hugging Face (huggingface.co/jasirjru), each project's repo, live pages
-(jruva.in, shoprank-jasirjru.vercel.app, CustomerIQ demo on Render). The public email on the
+(jruva.in, shoprank-jasirjru.vercel.app, jasirjru.github.io/bugtrace). The public email on the
 current site is jasirlvl@gmail.com.
 
 ## Capabilities and Constraints
-- Static site (HTML, CSS, JS) on Vercel, no build step; repository root is the output directory; `vercel.json`
-  sets security headers. Self-hosted Geist fonts are already present.
-- Featured projects, in order (owner, 1 Dec 2026): CausaOps, ShopRank, Jruva, ExamEval, CustomerIQ.
-  DomainTune is dropped from the main list and may appear only as a small "also built" line.
+- Static Astro 5 site on Vercel (`npm run build`, output `dist/`); `vercel.json` sets security headers.
+- Featured projects on the home page, in order (v3, 3 Dec 2026): ShopRank, BugTrace, Jruva, ExamEval; CustomerIQ and
+  DomainTune appear only as an "also built" line (CustomerIQ keeps its case-study page).
 - Hero role title (owner, 1 Dec 2026): "AI Engineer".
 - The old interactive Jruva retrieval comparison is replaced by a cross-project evidence section (owner,
   1 Dec 2026); Jruva's numbers move into its case study.
-- CausaOps is not on GitHub yet: no repo link. Its test150 final exam is pending, so every CausaOps number is a
-  development number and must be labelled "in progress". Numbers come only from its README / docs/RESULTS.md.
+- BugTrace (renamed from CausaOps on 2 Dec 2026) is public: github.com/jasirjru/bugtrace, live walkthrough at
+  jasirjru.github.io/bugtrace. Its final test150 run is done; numbers come only from its README / docs/RESULTS.md.
 - ExamEval has no public repo or demo: shown as a CodeTrek 24-Hour Hackathon 2025 build with resume facts only
   (Python, Flask, Google Vision API OCR, Gemini; extracts handwritten answers, compares them with expected answers,
   generates scores, shows results in a web dashboard). No metrics.
@@ -55,15 +54,16 @@ current site is jasirlvl@gmail.com.
   polish, taken as inspiration, not copied.
 
 ## Evidence on Hand
-- CausaOps: `C:\Studio\AI-ML\causaops\README.md`, `docs/RESULTS.md` (dev50/dev150 JRA with 95% CIs, abstention
-  table, published reference table). test150 pending.
+- BugTrace: `C:\Studio\AI-ML\causaops\README.md`, `docs/RESULTS.md`: final test150 JRA 0.473 (0.393-0.553) vs 0.407
+  for the first working agent, paired McNemar p = 0.087 (within noise); 0.711 on the 90 most-trusted cases (offline).
 - ShopRank: repo README (official ESCI test once, 8,956 queries: served MiniLM nDCG 0.8674 vs BM25 0.8202, exact
   match at #1 74.7% vs 62.7%, 32 MB INT8, p50 69 ms per 16-product query on laptop CPU), Hugging Face model.
 - Jruva: live at jruva.in, public code, jruva-retrieval-eval benchmark (dev MRR dense 0.910, BM25 0.810, hybrid 0.900
   on 50 synthetic passages / 90 scored queries; tuned on the same set).
 - CustomerIQ: public repo and Render demo; uncalibrated scores, incomplete provenance (stated on site).
-- Portrait (owner, 2 Dec 2026): one illustrated green-ink and gold-leaf drawing only (assets/portrait/portrait.webp),
-  generated locally from an owner photo with FLUX.2 Klein 4B; no realistic photos on the site. Gold, glowing.
+- Portrait (owner, 2 Dec 2026): one illustrated green-ink and gold-leaf drawing only, generated locally from an owner
+  photo with FLUX.2 Klein 4B; shown cut out in the hero (`public/assets/portrait/portrait-cut.webp`); no realistic
+  photos on the site. Gold, glowing.
 - Awards: NASA Space Apps Challenge 2024, Global Nominee and People's Choice (Team DarkNova, website developer).
 - No testimonials, employers, users or traffic figures exist; never invent them.
 
@@ -77,3 +77,27 @@ current site is jasirlvl@gmail.com.
 ## Accessibility & Inclusion
 WCAG 2.2 AA. Phone-first. Respect `prefers-reduced-motion`; any 3D or motion is decoration that must never hide
 content or block reading. Works without JavaScript.
+
+## v2 decisions (owner, 2 Dec 2026)
+
+- Feedback on v1: too much text, UI/UX not good enough, every engineer must understand it, 3D must be meaningful.
+- Rebuilt in Astro (static, Vercel). Flagship: ShopRank, with a live in-browser demo of the published INT8 model.
+- Hero: a 3D product space (real products placed by embedding similarity) where a search lights up candidates and the
+  model ranks them; dark forest and gold design elsewhere; portrait in About.
+- Each project gets its own short case-study page; numbers in plain before-to-after words on the home page.
+- CausaOps final test150 (2 Dec): 0.473 vs 0.407 before; 0.711 when answering its 60% most trusted cases. Repo is public.
+- No human 5-second test (owner skipped it).
+
+## v3 decisions (owner, 2-3 Dec 2026)
+
+- v2's three.js point-cloud hero was rejected ("very bad look"). Owner picked an editorial-poster layout from his own
+  references: giant "JASIR" wordmark, the portrait cut out over it on a forest-green disc, numbered project cards,
+  a results section, a contact block. Green and gold kept.
+- Typography follows the owner's Pulse site (social-stats-site.vercel.app): Newsreader serif headings and figures in
+  sentence case, Plus Jakarta Sans text, small tracked caps labels in green. Anton for the wordmark only.
+- The portrait gets real depth: MoGe-2 depth + normals (run locally), a WebGL depth parallax, a gold light that follows
+  the cursor and a one-time ink reveal. No full 3D model of the face (image-to-3D invents and blurs the drawing).
+- Project thumbnails: illustrations in the portrait's ink-and-gold style on the home page; real screenshots of the
+  live pages on each case-study page (owner chose this, 3 Dec).
+- The ShopRank demo is a card drawer ("Watch it re-rank"), below the hero; owner chose the drawer from three mockups.
+- Removed at the owner's request: the vertical side labels and the rotating award seal in the hero.

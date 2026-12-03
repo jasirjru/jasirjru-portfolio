@@ -1,0 +1,76 @@
+---
+import '../styles/global.css';
+import { site } from '../data/site';
+
+interface Props {
+  title: string;
+  description: string;
+  path?: string;
+}
+const { title, description, path = '/' } = Astro.props;
+const canonical = new URL(path, site.url).toString();
+const nav = [
+  { href: '/#work', label: 'Work' },
+  { href: '/#demo', label: 'Demo' },
+  { href: '/#contact', label: 'Contact' },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f2eee3" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL('/assets/social.png', site.url).toString()} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <script type="application/ld+json" set:html={JSON.stringify({
+      '@context': 'https://schema.org', '@type': 'Person', name: site.name, jobTitle: site.role, url: site.url,
+      address: { '@type': 'PostalAddress', addressRegion: 'Kerala', addressCountry: 'IN' },
+      sameAs: Object.values(site.links),
+      knowsAbout: ['Learning to rank', 'Retrieval-augmented generation', 'LLM agents', 'Model evaluation'],
+    })} />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top wrap">
+      <a class="brand" href="/" aria-label={`${site.name}, home`}>
+        <svg class="spark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span class="caps">{site.name}</span>
+      </a>
+      <nav aria-label="Main">
+        <ul>
+          {nav.map((n) => <li><a class="caps" href={n.href}>{n.label}</a></li>)}
+          <li class="gh"><a class="arrow" href={site.links.github} target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="foot wrap">
+      <span>© 2026 {site.name}</span>
+      <span>ShopRank examples: Amazon Shopping Queries Dataset (Apache-2.0)</span>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.4rem; position: relative; z-index: 5; }
+  .brand { display: inline-flex; align-items: center; gap: 0.7rem; text-decoration: none; }
+  .spark { color: var(--gold); }
+  nav ul { display: flex; align-items: center; gap: clamp(1rem, 2.6vw, 2.4rem); list-style: none; padding: 0; }
+  nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+  .brand { min-height: 44px; }
+  nav a.caps:hover { color: var(--gold-ink); }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; padding-block: 2rem; border-top: 1px solid var(--rule); font-size: var(--step--1); color: var(--muted); }
+  @media (max-width: 560px) { .gh { display: none; } }
+</style>

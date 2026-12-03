@@ -1,0 +1,55 @@
+---
+// Horizontal bars with optional 95% interval whiskers. Values are always printed, and screen readers get a table.
+import type { Results } from '../data/projects';
+
+interface Props { results: Results }
+const { results: r } = Astro.props;
+const pct = (v: number): string => `${(((v - r.min) / (r.max - r.min)) * 100).toFixed(2)}%`;
+const fmt = (v: number): string => v.toFixed(r.digits);
+const ticks = [0, 0.5, 1].map((t) => r.min + t * (r.max - r.min));
+---
+<figure class="chart">
+  <figcaption>
+    <h2 class="c-title">{r.title}</h2>
+    <p>{r.note}{r.min > 0 && ` The axis starts at ${r.min.toFixed(2)}.`}</p>
+  </figcaption>
+  <div class="sr"><table>
+    <thead><tr><th>System</th><th>Score</th><th>95% interval</th></tr></thead>
+    <tbody>{r.rows.map((row) => <tr><td>{row.label}</td><td>{fmt(row.value)}</td><td>{row.lo !== undefined && row.hi !== undefined ? `${fmt(row.lo)}–${fmt(row.hi)}` : 'not reported'}</td></tr>)}</tbody>
+  </table></div>
+  <div class="rows" aria-hidden="true">
+    {r.rows.map((row) => (
+      <div class={row.ours ? 'row ours' : 'row'}>
+        <span class="lbl">{row.label}</span>
+        <span class="track">
+          <span class="bar" style={`width:${pct(row.value)}`}></span>
+          {row.lo !== undefined && row.hi !== undefined && <span class="ci" style={`left:${pct(row.lo)};width:calc(${pct(row.hi)} - ${pct(row.lo)})`}></span>}
+        </span>
+        <span class="val">{fmt(row.value)}</span>
+      </div>
+    ))}
+    <div class="axis"><span></span><span class="ticks">{ticks.map((t) => <span>{t.toFixed(2)}</span>)}</span><span></span></div>
+  </div>
+</figure>
+
+<style>
+  .chart { margin: 0; padding-block: clamp(2rem, 4vw, 3rem); border-top: 1px solid var(--rule); }
+  .c-title { font: 500 var(--step-2)/1.1 var(--serif); letter-spacing: -0.025em; margin-bottom: 0.8rem; }
+  figcaption p { color: var(--ink-2); font-size: var(--step--1); line-height: 1.5; margin-bottom: 2rem; max-width: 62ch; }
+  .rows { display: grid; gap: 1.3rem; }
+  .row, .axis { display: grid; grid-template-columns: minmax(9rem, 17rem) 1fr 4.2rem; gap: 1.2rem; align-items: center; }
+  .lbl { font-size: var(--step--1); line-height: 1.35; color: var(--ink-2); }
+  .track { position: relative; height: 3px; background: var(--paper-2); }
+  .bar { position: absolute; inset: 0 auto 0 0; background: var(--ink-2); opacity: 0.4; }
+  .ci { position: absolute; top: 50%; height: 13px; transform: translateY(-50%); border-left: 1.5px solid var(--ink); border-right: 1.5px solid var(--ink); background: linear-gradient(var(--ink), var(--ink)) center / 100% 1.5px no-repeat; }
+  .val { text-align: right; font-size: var(--step--1); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+  .ours .lbl { color: var(--ink); font-weight: 700; }
+  .ours .bar { opacity: 1; background: linear-gradient(90deg, var(--forest), var(--gold)); }
+  .ours .val { color: var(--ink); font-weight: 700; }
+  .ticks { display: flex; justify-content: space-between; font-size: 0.72rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+  @media (max-width: 640px) {
+    .row { grid-template-columns: 1fr auto; grid-template-areas: "lbl val" "track track"; gap: 0.5rem 0.8rem; }
+    .lbl { grid-area: lbl; } .val { grid-area: val; } .track { grid-area: track; }
+    .axis { grid-template-columns: 1fr; } .axis > span:first-child, .axis > span:last-child { display: none; }
+  }
+</style>
