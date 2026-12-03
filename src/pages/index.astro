@@ -1,0 +1,300 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Drawer from '../components/Drawer.astro';
+import Signature from '../components/Signature.astro';
+import { getProject } from '../data/projects';
+import { site } from '../data/site';
+
+// Four featured builds, in the owner's order of importance for this page. Figures come from each repo (see projects.ts).
+const featured = [
+  { slug: 'shoprank', figure: '75% vs 63%', figureLabel: 'exact match at #1 vs keyword search, 8,956 Amazon test searches' },
+  { slug: 'bugtrace', figure: '47% vs 41%', figureLabel: 'of 150 unseen incidents, vs first agent' },
+  { slug: 'jruva', figure: 'Live', figureLabel: 'public beta at jruva.in' },
+  { slug: 'exameval', figure: '24 h', figureLabel: 'hackathon build, CodeTrek 2025' },
+].map((f) => ({ ...f, p: getProject(f.slug)! }));
+
+// Real result bars, not skill percentages. Each names its test and its baseline.
+const results = [
+  { name: 'ShopRank', what: 'Exact match at #1', test: '8,956 Amazon test searches, scored once', ours: 74.7, base: 62.7, baseLabel: 'keyword search', unit: '%', max: 100 },
+  { name: 'BugTrace', what: 'Incidents solved', test: '150 unseen incidents, run once; within noise', ours: 47.3, base: 40.7, baseLabel: 'first agent', unit: '%', max: 100 },
+  { name: 'Jruva', what: 'Retrieval (MRR)', test: '90 hand-built development questions', ours: 0.91, base: 0.81, baseLabel: 'keyword search', unit: '', max: 1 },
+];
+
+const focus = [
+  { icon: 'search', title: 'Search and ranking', line: 'Cross-encoders, distillation, 8-bit ONNX.' },
+  { icon: 'bot', title: 'LLM agents', line: 'Small local models with tools and a verifier.' },
+  { icon: 'book', title: 'Retrieval (RAG)', line: 'Hybrid meaning and keyword search, rank fusion.' },
+  { icon: 'server', title: 'Model serving', line: 'FastAPI, Docker, strict input checks.' },
+] as const;
+---
+<Base title={`${site.name} · ${site.role}`} description="Jasir Abdul Hameed, AI engineer in Kerala, India. Search ranking, retrieval and local LLM agents, measured against plain baselines. Try the ranking model live.">
+  <section class="hero wrap" aria-labelledby="name">
+    <div class="wordmark"><Signature class="sig" /></div>
+
+    <div class="intro">
+      <h1 id="name" class="name"><span>Jasir Abdul</span> <span>Hameed</span></h1>
+      <p class="role caps">{site.role} · {site.place}</p>
+      <p class="lede">I build search, ranking and agent systems, some small enough to run on a laptop, and I measure them against a plain baseline where I can.</p>
+      <div class="actions">
+        <a class="btn btn-ink" href="#work">See the work</a>
+        <a class="btn btn-line" href={`mailto:${site.email}`}>Email me</a>
+      </div>
+    </div>
+
+    <figure class="figure" data-portrait>
+      <span class="sun" aria-hidden="true"></span>
+      <img src="/assets/portrait/portrait-cut.webp" srcset="/assets/portrait/portrait-cut-540.webp 540w, /assets/portrait/portrait-cut.webp 906w" sizes="(max-width: 760px) 80vw, 40vw" width="906" height="1136" fetchpriority="high" alt="Illustrated portrait of Jasir in ink and gold leaf, wearing glasses and a green polo shirt" />
+    </figure>
+  </section>
+
+  <script>
+    import { initPortrait } from '../scripts/portrait';
+    const fig = document.querySelector<HTMLElement>('[data-portrait]');
+    if (fig) {
+      const go = (): void => { initPortrait(fig, { color: '/assets/portrait/portrait-cut.webp', maps: '/assets/portrait/portrait-maps.webp' }).catch(() => fig.classList.remove('is-gl')); };
+      if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 800 }); else setTimeout(go, 200);
+    }
+  </script>
+
+  <section id="work" class="work section wrap" aria-labelledby="work-title">
+    <header class="head">
+      <h2 id="work-title" class="title">Selected <em>projects</em></h2>
+      <p class="head-note">Four builds. Each page says how it was tested, or that it was not, and where it falls short.</p>
+      <a class="arrow" href={site.links.github} target="_blank" rel="noopener noreferrer">Code on GitHub</a>
+    </header>
+    <ol class="grid">
+      {featured.map((f, i) => (
+        <li>
+          <a class="proj" href={`/work/${f.slug}`}>
+            <span class="thumb">
+              <img src={`/assets/work/${f.slug}.webp`} width="720" height="648" loading="lazy" decoding="async" alt="" />
+            </span>
+            <span class="meta">
+              <span class="num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <span class="txt">
+                <span class="pname">{f.p.name}</span>
+                <span class="pline">{f.p.line}</span>
+                <span class="fig"><strong>{f.figure}</strong> {f.figureLabel}</span>
+              </span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ol>
+    <p class="also">
+      Also built: <a href="/work/customeriq">CustomerIQ</a>, a churn-scoring API with strict input checks, and
+      <a href="https://github.com/jasirjru/DomainTune" target="_blank" rel="noopener noreferrer">DomainTune</a>, a small fine-tune whose valid-JSON rate rose from 22.5% to 92.5% on 40 hand-checked examples (counting the first JSON object).
+    </p>
+  </section>
+
+  <script>
+    // Project thumbnails tilt toward the pointer like cards in the hand; a gold sheen follows it.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && matchMedia('(hover: hover)').matches) {
+      document.querySelectorAll<HTMLElement>('.proj').forEach((card) => {
+        const thumb = card.querySelector<HTMLElement>('.thumb');
+        if (!thumb) return;
+        card.addEventListener('pointermove', (e) => {
+          const r = thumb.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width;
+          const y = (e.clientY - r.top) / r.height;
+          thumb.style.setProperty('--ry', `${((x - 0.5) * 10).toFixed(2)}deg`);
+          thumb.style.setProperty('--rx', `${((0.5 - y) * 8).toFixed(2)}deg`);
+          thumb.style.setProperty('--gx', `${(x * 100).toFixed(1)}%`);
+          thumb.style.setProperty('--gy', `${(y * 100).toFixed(1)}%`);
+        });
+        card.addEventListener('pointerleave', () => { thumb.style.setProperty('--rx', '0deg'); thumb.style.setProperty('--ry', '0deg'); });
+      });
+    }
+  </script>
+
+  <section class="method wrap" aria-labelledby="method-title">
+    <div class="m-results">
+      <h2 id="method-title" class="title">Measured, <em>not guessed</em></h2>
+      <ul class="bars">
+        {results.map((r) => (
+          <li>
+            <p class="b-head"><span class="caps">{r.name} · {r.what}</span><span class="b-val">{r.unit ? `${r.ours}${r.unit}` : r.ours.toFixed(2)}</span></p>
+            <span class="b-track" aria-hidden="true">
+              <span class="b-ours" style={`width:${(r.ours / r.max) * 100}%`}></span>
+              <span class="b-base" style={`left:${(r.base / r.max) * 100}%`}></span>
+            </span>
+            <p class="b-note">vs {r.unit ? `${r.base}${r.unit}` : r.base.toFixed(2)} for {r.baseLabel} · {r.test}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <blockquote class="quote">
+      <p>A number means little without its test set and its baseline. Every result here names both, and says what it does not prove.</p>
+    </blockquote>
+    <ul class="focus">
+      {focus.map((f) => (
+        <li><span class="f-ico"><Icon name={f.icon} /></span><span><span class="caps">{f.title}</span><span class="f-line">{f.line}</span></span></li>
+      ))}
+    </ul>
+  </section>
+
+  <section id="demo" class="demo" aria-labelledby="demo-title">
+    <div class="wrap demo-grid">
+      <div class="demo-copy">
+        <h2 id="demo-title" class="title">Watch it <em>re-rank</em></h2>
+        <p>Keyword search sorts products by matching words. ShopRank, my 32 MB model, scores each product against what the search means. Pick a search and watch the cards re-file.</p>
+        <a class="arrow" href="/work/shoprank">How ShopRank works</a>
+      </div>
+      <Drawer />
+    </div>
+  </section>
+
+  <section id="contact" class="contact section wrap" aria-labelledby="contact-title">
+    <div class="c-hello">
+      <h2 id="contact-title" class="title">Let’s <em>talk</em></h2>
+      <p>Questions about a project, or want to work through one together? Email is the quickest way to reach me.</p>
+    </div>
+    <dl class="facts">
+      <div><dt><Icon name="cap" /> Education</dt><dd>B.Tech, Computer Science and Engineering, MES College of Engineering, Kuttippuram, 2022–2026</dd></div>
+      <div><dt><Icon name="award" /> Award</dt><dd>NASA Space Apps Challenge 2024: Global Nominee and People’s Choice, website developer for Team DarkNova</dd></div>
+      <div><dt><Icon name="pin" /> Based in</dt><dd>{site.place}</dd></div>
+    </dl>
+    <ul class="reach">
+      <li><a href={`mailto:${site.email}`}><Icon name="mail" /> {site.email}</a></li>
+      <li><a href={site.links.github} target="_blank" rel="noopener noreferrer"><Icon name="github" /> github.com/jasirjru</a></li>
+      <li><a href={site.links.linkedin} target="_blank" rel="noopener noreferrer"><Icon name="linkedin" /> linkedin.com/in/jasirjru</a></li>
+      <li><a href={site.links.huggingface} target="_blank" rel="noopener noreferrer"><Icon name="smile" /> huggingface.co/jasirjru</a></li>
+    </ul>
+  </section>
+</Base>
+
+<style>
+  /* Hero: giant "jru" signature, portrait cut out over it, forest sun behind */
+  .hero { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto; padding-bottom: 0; border-bottom: 1px solid var(--rule); }
+  .wordmark { grid-column: 1 / -1; grid-row: 1; position: relative; z-index: 1; color: var(--ink); }
+  .wordmark :global(.sig) {
+    display: block; margin: 0 auto; width: auto;
+    height: min(calc(min(100vw - 2 * var(--gutter), 1320px) * 0.44), 32svh);
+    transform: translateY(6%);
+  }
+  .intro { grid-column: 1; grid-row: 2; position: relative; z-index: 3; padding: clamp(1rem, 2.4vw, 2.2rem) 0 clamp(2rem, 4vw, 3.5rem); align-self: start; }
+  .name { font: 500 clamp(2.1rem, 1.2rem + 2.8vw, 4rem)/1 var(--serif); letter-spacing: -0.035em; }
+  .name span { display: block; }
+  .role { color: var(--green); margin: 1rem 0 1.2rem; }
+  .lede { max-width: 25rem; color: var(--ink-2); font-size: var(--step-1); line-height: 1.45; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.8rem; }
+
+  .figure { grid-column: 2; grid-row: 1 / span 2; align-self: end; justify-self: end; position: relative; z-index: 2; width: min(38vw, 520px); margin: 0 6% 0 0; }
+  .figure img { position: relative; z-index: 1; width: 100%; height: auto; filter: drop-shadow(0 0 18px rgb(240 196 106 / 0.35)); }
+  .figure :global(.portrait-gl) { position: absolute; z-index: 1; left: 0; bottom: 0; width: 100%; height: auto; aspect-ratio: 906 / 1136; filter: drop-shadow(0 0 18px rgb(240 196 106 / 0.35)); }
+  .figure.is-gl img { visibility: hidden; }
+
+  /* Intro: the signature writes itself left to right, the sun glows up, the name follows. Content is never hidden without motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    .wordmark :global(.sig) { animation: write 1.4s cubic-bezier(0.55, 0.1, 0.35, 1) 0.15s both; }
+    .sun { animation: sunrise 1.6s var(--ease) 0.2s both; }
+    .name span, .role, .lede, .actions { animation: up 0.9s var(--ease) both; }
+    .name span:nth-child(1) { animation-delay: 0.35s; }
+    .name span:nth-child(2) { animation-delay: 0.45s; }
+    .role { animation-delay: 0.55s; } .lede { animation-delay: 0.62s; } .actions { animation-delay: 0.7s; }
+      :global(html.js) .figure:not(.is-gl) img { animation: fade 0.8s ease 1.6s both; }
+  }
+  @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes up { from { opacity: 0; transform: translateY(18px); } }
+  @keyframes sunrise { from { opacity: 0; transform: scale(0.82); } }
+  @keyframes fade { from { opacity: 0; } }
+
+  /* Scroll reveals, driven by the browser (no JavaScript). */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .title, .proj, .bars li, .quote, .focus li, .facts > div, .reach li {
+        animation: up linear both; animation-timeline: view(); animation-range: entry 0% entry 100%;
+      }
+      .b-ours { transform-origin: left; animation: grow linear both; animation-timeline: view(); animation-range: entry 5% cover 25%; }
+      .thumb img { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+    }
+  }
+  @keyframes grow { from { transform: scaleX(0); } }
+  @keyframes settle { from { scale: 1.14; } }
+  .sun {
+    position: absolute; z-index: 0; left: -2%; right: -2%; bottom: 6%; aspect-ratio: 1; border-radius: 50%;
+    background: radial-gradient(circle at 50% 42%, var(--forest-3), var(--forest) 55%, var(--forest-2));
+    box-shadow: 0 0 0 1px rgb(212 160 58 / 0.5), 0 0 60px 10px rgb(240 196 106 / 0.35), 0 0 160px 40px rgb(240 196 106 / 0.18);
+  }
+
+  /* Projects */
+  .head { display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 1rem 3rem; margin-bottom: 2.2rem; }
+  .head-note { max-width: 22rem; color: var(--ink-2); font-size: var(--step--1); padding-bottom: 0.3rem; }
+  .grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 1.6rem); }
+  .proj { display: grid; gap: 1rem; text-decoration: none; color: inherit; }
+  .thumb { position: relative; display: block; aspect-ratio: 4 / 3.6; overflow: hidden; background: var(--forest-2); box-shadow: 0 1px 0 var(--rule); transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.5s var(--ease), box-shadow 0.5s var(--ease); }
+  .thumb::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s; background: radial-gradient(60% 60% at var(--gx, 50%) var(--gy, 0%), rgb(240 196 106 / 0.35), transparent 70%); mix-blend-mode: soft-light; }
+  .proj:hover .thumb { box-shadow: 0 30px 50px -28px rgb(16 36 26 / 0.55); }
+  .proj:hover .thumb::after { opacity: 1; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top left; transition: transform 0.8s var(--ease); }
+  .proj:hover .thumb img { transform: scale(1.04); }
+  .meta { display: grid; grid-template-columns: auto 1fr; gap: 0.9rem; }
+  .num { font: 500 2.1rem/0.9 var(--serif); letter-spacing: -0.03em; color: var(--ink); }
+  .txt { display: grid; gap: 0.2rem; }
+  .pname { font-weight: 700; font-size: 1.05rem; }
+  .proj:hover .pname { text-decoration: underline; text-underline-offset: 0.2em; }
+  .pline { color: var(--ink-2); font-size: var(--step--1); line-height: 1.4; }
+  .fig { font-size: 0.8rem; color: var(--muted); margin-top: 0.3rem; }
+  .fig strong { color: var(--ink); font-weight: 700; }
+  .also { margin-top: 2.2rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); color: var(--ink-2); font-size: var(--step--1); max-width: 60rem; }
+
+  /* Method: results, quote, focus areas */
+  .method { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 4rem); padding-block: clamp(3rem, 6vw, 5rem); border-block: 1px solid var(--rule); }
+  .bars { list-style: none; padding: 0; margin-top: 1.8rem; display: grid; gap: 1.2rem; }
+  .b-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  .b-head .caps { font-size: 0.66rem; }
+  .b-val { font: 500 1.5rem/1 var(--serif); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .b-track { position: relative; display: block; height: 3px; margin: 0.45rem 0 0.4rem; background: var(--paper-2); }
+  .b-ours { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--forest), var(--gold)); }
+  .b-base { position: absolute; top: -5px; width: 2px; height: 13px; background: var(--ink); }
+  .b-note { font-size: 0.76rem; color: var(--muted); line-height: 1.4; }
+  .quote { position: relative; align-self: center; padding: 1.5rem 0 0 0; border-inline: 0; }
+  .quote::before { content: ""; display: block; width: 2.2rem; height: 1.6rem; margin-bottom: 1rem; background: var(--gold); mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 32"><path d="M0 32V19C0 8 6 1 17 0v6c-6 2-9 6-9 12h9v14zm27 0V19c0-11 6-18 17-19v6c-6 2-9 6-9 12h9v14z"/></svg>') no-repeat center / contain; }
+  .quote p { font: 500 var(--step-2)/1.22 var(--serif); letter-spacing: -0.02em; }
+  .focus { list-style: none; padding: 0 0 0 clamp(0rem, 2vw, 2rem); border-left: 1px solid var(--rule); display: grid; gap: 1.3rem; align-content: center; }
+  .focus li { display: grid; grid-template-columns: auto 1fr; gap: 0.9rem; align-items: start; }
+  .f-ico { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--forest); color: var(--gold-hi); }
+  .focus .caps { display: block; font-size: 0.68rem; margin-bottom: 0.2rem; }
+  .f-line { display: block; color: var(--ink-2); font-size: var(--step--1); line-height: 1.4; }
+
+  /* Demo band */
+  .demo { background: radial-gradient(60% 80% at 75% 40%, rgb(240 196 106 / 0.12), transparent 70%), linear-gradient(180deg, var(--cab-1), var(--cab-0)); color: var(--text); padding-block: var(--section); }
+  .demo-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: center; }
+  .demo .title em { color: var(--gold-hi); }
+  .demo-copy p { color: var(--text-2); margin: 1.2rem 0 1.6rem; max-width: 24rem; }
+  .demo .arrow { color: var(--gold-hi); }
+
+  /* Contact */
+  .contact { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
+  .c-hello p { margin-top: 1.2rem; color: var(--ink-2); max-width: 22rem; }
+  .facts { display: grid; gap: 1.1rem; padding-inline: clamp(0rem, 2vw, 2rem); border-inline: 1px solid var(--rule); }
+  .facts dt { display: flex; align-items: center; gap: 0.55rem; font: 700 0.72rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--green); }
+  .facts dd { margin: 0.25rem 0 0; color: var(--ink-2); font-size: var(--step--1); }
+  .reach { list-style: none; padding: 0; display: grid; gap: 0.9rem; }
+  .reach a { display: inline-flex; align-items: center; gap: 0.8rem; text-decoration: none; font-weight: 500; overflow-wrap: anywhere; }
+  .reach a:hover { color: var(--gold-ink); text-decoration: underline; }
+  .reach :global(.icon) { flex: none; color: var(--forest-3); }
+
+  @media (max-width: 1040px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .method { grid-template-columns: 1fr 1fr; }
+    .focus { grid-column: 1 / -1; border-left: 0; padding: 1.5rem 0 0; border-top: 1px solid var(--rule); grid-template-columns: 1fr 1fr; }
+    .contact { grid-template-columns: 1fr 1fr; }
+    .reach { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
+    .facts { border-right: 0; }
+  }
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; }
+    .figure { grid-column: 1; grid-row: 2; width: 68%; justify-self: center; margin: -12% 0 0; }
+    .intro { grid-row: 3; padding-top: 1.5rem; }
+        .head { grid-template-columns: 1fr; gap: 0.8rem; }
+    .grid { grid-template-columns: 1fr; gap: 2rem; }
+    .method { grid-template-columns: 1fr; }
+    .focus { grid-template-columns: 1fr; }
+    .demo-grid { grid-template-columns: 1fr; }
+    .contact { grid-template-columns: 1fr; }
+    .facts { padding: 1.4rem 0; border-inline: 0; border-block: 1px solid var(--rule); }
+    .reach { grid-template-columns: 1fr; }
+  }
+</style>

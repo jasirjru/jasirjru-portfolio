@@ -1,37 +1,50 @@
-# Jasir Abdul Hameed portfolio
+# Jasir Abdul Hameed: portfolio
 
-A recruiter-focused, dependency-free portfolio for entry-level Applied AI and GenAI application roles.
+A static Astro site: five AI/ML projects, each with what it does, how it was tested and where it falls short.
+The home page runs the ShopRank re-ranking model live in the visitor's browser.
 
 ## Run locally
 
-Serve this directory with any static HTTP server. For example:
-
 ```sh
-python -m http.server 4173
+npm ci
+npm run dev       # http://localhost:4321
+npm run build     # static output in dist/
+npm run preview   # serve dist/ on http://localhost:4321
 ```
 
-Open http://localhost:4173. No package installation or build command is required.
+Node 22 or later. Deployed on Vercel as a static Astro build (`vercel.json`: build `npm run build`, output `dist`).
 
-## Update
+## How the live demo works
 
-- `index.html`: profile, project case studies, links and metadata.
-- `styles.css`: responsive design and accessibility states.
-- `app.js`: recorded retrieval comparison, keyboard tab controls and copy-email feedback.
-- `resume.pdf`: downloadable resume; replace after updating it.
-- `assets/`: self-hosted Geist fonts, favicon and social preview.
+- `public/assets/data/demo.json`: ShopRank's 8 published dev-split example searches (126 products, Amazon's relevance
+  labels, keyword-search and ShopRank orders from the ShopRank API; `typed` keeps the shopper's real typo where the
+  spell-checker corrected it). Built by `scripts/make_demo_data.py`.
+- `src/components/Drawer.astro` + `src/scripts/drawer.ts`: the "Watch it re-rank" card drawer (CSS 3D). Server-rendered
+  in ShopRank's order, so it reads without JavaScript; with JavaScript the cards are dealt into keyword order and
+  re-filed into ShopRank's order. Still under `prefers-reduced-motion`.
+- `src/scripts/rank.worker.ts` + `src/scripts/ranker.ts`: run the published INT8 model
+  ([jasirjru/shoprank-reranker-minilm-int8](https://huggingface.co/jasirjru/shoprank-reranker-minilm-int8), pinned
+  revision) with onnxruntime-web (WASM, one thread) in a Web Worker, only after the visitor opts in. Tokenisation matches
+  the Python tokenizer on all 127 test pairs; scores match Python ONNX Runtime within 0.04 logits.
+- `src/scripts/bm25.ts`: keyword search over the demo catalogue, the first stage for searches the visitor types.
 
-## Evidence boundaries
+## The hero portrait
 
-Jruva's figures are recorded development retrieval results from a small synthetic corpus, not an independent estimate of production answer quality. Jruva's source code is public at https://github.com/jasirjru/jruva. The timing boundaries and dataset limitations are shown on the page.
+- `public/assets/portrait/portrait-cut.webp`: the owner's illustrated portrait (FLUX.2 Klein 4B, generated locally),
+  cut out with a local region-growing matte.
+- `public/assets/portrait/portrait-maps.webp`: RGB = surface normals, A = depth, from MoGe-2 (MIT) run locally in
+  ComfyUI. `src/scripts/portrait.ts` (plain WebGL2, no library) uses them for depth parallax, a gold light that follows
+  the cursor and a one-time ink reveal. The `<img>` stays for no-JS, reduced motion and devices without WebGL2.
+- `public/assets/work/*.webp`: project thumbnails drawn in the portrait's style (FLUX.2 Klein 4B, local);
+  `*-site.webp` are screenshots of the live project pages (3 Dec 2026).
 
-CustomerIQ is a demonstration with uncalibrated scores and incomplete original model provenance. DomainTune was evaluated on its 40-example gold set: valid JSON rose from 22.5% to 92.5%, but no output got all five fields right; training counts and logs for that run were not recorded. Jruva's retrieval benchmark is public at github.com/jasirjru/jruva-retrieval-eval.
+## Content
 
-The portfolio is static and does not access private GitHub data, scrape LinkedIn at runtime, collect visitor submissions or call an LLM. Profile links open the user's existing professional pages. The comparison is a visualization of recorded data, not live inference.
+- `src/data/projects.ts`: every project's text, numbers, results charts and limits. Each number comes from that
+  project's own repository and names its test set.
+- `src/data/site.ts`: name, links and the pinned model revision.
 
-## Hosting
+## Notes
 
-Deploy the repository as a static project on Vercel with Framework Preset `Other`, no build/install commands, and repository root as the output directory. `vercel.json` supplies response headers.
-
-## Fonts
-
-Geist and Geist Mono by Vercel are bundled under the SIL Open Font License. See `assets/OFL.txt`.
+`PRODUCT.md`, `DESIGN.md` and `.impeccable/` are design notes and are not part of the build output.
+Fonts (self-hosted via Fontsource, SIL Open Font License): Anton (wordmark), Newsreader (headings and figures), Plus Jakarta Sans (text).

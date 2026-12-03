@@ -1,4 +1,15 @@
 .DS_Store
 .vercel/
 node_modules/
-work/
+/work/
+
+# Local design-tool output (screenshots, server logs, question state)
+.impeccable/review/
+.impeccable/questions/
+.impeccable/serve.*
+dist/
+.astro/
+.impeccable/review-v2/
+.impeccable/review-v3/
+.impeccable/prototypes/
+.impeccable/og/

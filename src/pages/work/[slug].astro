@@ -1,0 +1,173 @@
+---
+import Base from '../../layouts/Base.astro';
+import { projects, type Project } from '../../data/projects';
+import { site } from '../../data/site';
+import ResultsChart from '../../components/ResultsChart.astro';
+
+// Real screenshots of the live project pages (captured 3 Dec 2026); the others show their illustration.
+const SHOTS: Record<string, { src: string; w: number; h: number; href: string; alt: string }> = {
+  shoprank: { src: '/assets/work/shoprank-site.webp', w: 1000, h: 625, href: 'https://shoprank-jasirjru.vercel.app', alt: 'The ShopRank project page: “Puts the right product first in 3 of 4 shop searches”, 75% vs 63%.' },
+  bugtrace: { src: '/assets/work/bugtrace-site.webp', w: 1200, h: 750, href: 'https://jasirjru.github.io/bugtrace/', alt: 'The BugTrace walkthrough page: “Finds why your website broke”, with a map of the services it checks.' },
+  jruva: { src: '/assets/work/jruva-site.webp', w: 1100, h: 688, href: 'https://www.jruva.in/', alt: 'The Jruva chat screen: “Meet Jruva.” with an empty question box.' },
+};
+const ART: Record<string, string> = { exameval: '/assets/work/exameval.webp' };
+
+export function getStaticPaths() {
+  return projects.map((p) => ({ params: { slug: p.slug }, props: { project: p } }));
+}
+interface Props { project: Project }
+const { project: p } = Astro.props;
+const i = projects.findIndex((x) => x.slug === p.slug);
+const next = projects[(i + 1) % projects.length];
+const pad = (n: number): string => String(n).padStart(2, '0');
+---
+<Base title={`${p.name} · ${site.name}`} description={`${p.name}: ${p.line} ${p.card}`} path={`/work/${p.slug}`}>
+  <article class="cs">
+    <header class="cs-head wrap">
+      <a class="back caps" href="/#work">← All work</a>
+      <h1 class="cs-name" style={`--len:${p.name.length}`}>{p.name}</h1>
+      <div class="cs-row">
+        <div class="cs-info">
+          <p class="cs-line">{p.line}</p>
+          <p class="cs-status caps">{p.status}</p>
+          <ul class="stack caps" aria-label="Built with">{p.stack.map((s) => <li>{s}</li>)}</ul>
+        </div>
+        {p.links.length > 0 && (
+          <div class="cs-links">
+            {p.links.map((l, k) => (
+              <a class={k === 0 ? 'btn btn-ink' : 'btn btn-line'} href={l.href} target="_blank" rel="noopener noreferrer">
+                {l.label} <span aria-hidden="true">↗</span><span class="sr"> (opens in a new tab)</span>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+    </header>
+
+    {SHOTS[p.slug] ? (
+      <figure class="shot wrap">
+        <a href={SHOTS[p.slug].href} target="_blank" rel="noopener noreferrer">
+          <span class="bar" aria-hidden="true"><i></i><i></i><i></i><span>{SHOTS[p.slug].href.replace(/^https:\/\//, '').replace(/\/$/, '')}</span></span>
+          <img src={SHOTS[p.slug].src} width={SHOTS[p.slug].w} height={SHOTS[p.slug].h} loading="lazy" decoding="async" alt={SHOTS[p.slug].alt} />
+        </a>
+        <figcaption>The live page<span class="sr"> (opens in a new tab)</span></figcaption>
+      </figure>
+    ) : ART[p.slug] && (
+      <figure class="shot art wrap"><img src={ART[p.slug]} width="720" height="648" loading="lazy" decoding="async" alt="" /></figure>
+    )}
+
+    <div class="wrap">
+      <dl class="spec">
+        {p.stats.map((s) => (
+          <div class="spec-item">
+            <dt class="spec-label">{s.label}</dt>
+            <dd class="spec-value">{s.value}{s.before && <span class="vs">vs {s.before}{s.baseline && ` ${s.baseline}`}</span>}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {p.results && <ResultsChart results={p.results} />}
+
+      <section class="flow" aria-labelledby="flow-title">
+        <h2 id="flow-title" class="h2">How it works</h2>
+        <ol>{p.steps.map((s, k) => <li><span class="n" aria-hidden="true">{pad(k + 1)}</span>{s}</li>)}</ol>
+      </section>
+
+      <div class="prose">
+        {p.sections.map((s) => (
+          <section class="pr-row">
+            <h2 class="h2">{s.title}</h2>
+            <div class="pr-body">{s.body.map((b) => <p>{b}</p>)}</div>
+          </section>
+        ))}
+      </div>
+    </div>
+
+    <section class="limits" aria-labelledby="limits-title">
+      <div class="wrap lim-grid">
+        <h2 id="limits-title" class="h2">Where it <em>falls short</em></h2>
+        <ul>{p.limits.map((l) => <li>{l}</li>)}</ul>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <a class="next" href={`/work/${next.slug}`}>
+        <span class="caps">Next project</span>
+        <span class="next-name">{next.name} <span aria-hidden="true">→</span></span>
+        <span class="next-line">{next.line}</span>
+      </a>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .cs-head { padding-block: clamp(1.5rem, 4vw, 3rem) clamp(2rem, 4vw, 3rem); border-bottom: 1px solid var(--rule); }
+  .back { display: inline-block; text-decoration: none; color: var(--ink-2); margin-bottom: 1rem; }
+  .back:hover { color: var(--gold-ink); }
+  .cs-name {
+    font: 400 min(13rem, calc(min(100vw - 2 * var(--gutter), 1320px) / (var(--len) * 0.5)))/0.86 var(--wordmark);
+    text-transform: uppercase; letter-spacing: -0.01em; overflow-wrap: anywhere;
+  }
+  .cs-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem 3rem; align-items: end; margin-top: clamp(1.2rem, 3vw, 2rem); }
+  .cs-line { font: 500 var(--step-2)/1.2 var(--serif); letter-spacing: -0.025em; max-width: 30ch; }
+  .cs-status { color: var(--gold-ink); margin-top: 1rem; }
+  .stack { display: flex; flex-wrap: wrap; gap: 0.2rem 0; list-style: none; padding: 0; margin-top: 0.7rem; color: var(--muted); font-size: 0.66rem; }
+  .stack li:not(:last-child)::after { content: "·"; margin-inline: 0.6rem; }
+  .cs-links { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: flex-end; }
+  .shot { margin-block: clamp(2rem, 4vw, 3rem) 0; }
+  .shot a { display: block; overflow: hidden; border-radius: 10px; background: #fff; box-shadow: 0 1px 0 var(--rule), 0 30px 60px -30px rgb(16 36 26 / 0.45); text-decoration: none; transition: transform 0.5s var(--ease), box-shadow 0.5s var(--ease); }
+  .shot a:hover { transform: translateY(-3px); box-shadow: 0 1px 0 var(--rule), 0 40px 70px -30px rgb(16 36 26 / 0.55); }
+  .shot .bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; background: var(--paper-2); color: var(--muted); font-size: 0.75rem; }
+  .shot .bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--rule); }
+  .shot .bar span { margin-left: 10px; }
+  .shot img { width: 100%; height: auto; }
+  .shot figcaption { margin-top: 0.7rem; font-size: var(--step--1); color: var(--muted); }
+  .shot.art img { max-width: 520px; border-radius: 10px; }
+  @media (prefers-reduced-motion: reduce) { .shot a:hover { transform: none; } }
+
+  .spec { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); margin: 0; border-bottom: 1px solid var(--rule); }
+  .spec-item { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.6rem; padding: clamp(1.5rem, 3vw, 2.2rem) clamp(1rem, 2vw, 1.8rem); border-left: 1px solid var(--rule); }
+  .spec-item:first-child { border-left: 0; padding-left: 0; }
+  .spec-value { margin: 0; font: 500 clamp(2.4rem, 1.6rem + 2.6vw, 3.8rem)/1 var(--serif); letter-spacing: -0.035em; font-variant-numeric: lining-nums tabular-nums; }
+  .spec-value .vs { display: block; margin-top: 0.5rem; font: 500 var(--step--1)/1.3 var(--sans); color: var(--muted); }
+  .spec-label { font-size: var(--step--1); line-height: 1.4; color: var(--ink-2); max-width: 30ch; }
+
+  .h2 { font: 500 var(--step-2)/1.1 var(--serif); letter-spacing: -0.025em; }
+  .h2 em { font-style: normal; color: var(--gold-hi); }
+
+  .flow { padding-block: clamp(2rem, 4vw, 3rem); border-top: 1px solid var(--rule); }
+  .flow .h2 { margin-bottom: 1.5rem; }
+  .flow ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.8rem; }
+  .flow li { padding: 1.1rem 1.1rem 1.3rem; border: 1px solid var(--rule); font-size: var(--step--1); line-height: 1.45; color: var(--ink-2); }
+  .flow li:last-child { background: var(--forest); border-color: var(--forest); color: var(--paper); }
+  .flow .n { display: block; font: 500 1.9rem/1 var(--serif); letter-spacing: -0.03em; color: var(--green); margin-bottom: 0.6rem; }
+  .flow li:last-child .n { color: var(--gold-hi); }
+
+  .prose { display: grid; border-top: 1px solid var(--rule); }
+  .pr-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem 3rem; padding-block: clamp(2rem, 4vw, 3rem); border-bottom: 1px solid var(--rule); }
+  .pr-row .h2 { align-self: start; position: sticky; top: 1.5rem; }
+  .pr-body { max-width: 65ch; }
+  .pr-body p { color: var(--ink-2); font-size: var(--step-0); line-height: 1.65; }
+  .pr-body p + p { margin-top: 1rem; }
+
+  .limits { background: var(--forest-2); color: var(--paper); padding-block: clamp(3rem, 6vw, 5rem); margin-top: clamp(3rem, 6vw, 5rem); }
+  .lim-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1.5rem 3rem; }
+  .limits .h2 em { display: block; }
+  .limits ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.9rem; max-width: 65ch; line-height: 1.55; }
+  .limits li::marker { color: var(--gold-hi); }
+
+  .next { display: grid; gap: 0.4rem; padding-block: clamp(3rem, 6vw, 5rem); text-decoration: none; color: inherit; }
+  .next .caps { color: var(--gold-ink); }
+  .next-name { font: 400 clamp(2.8rem, 1.5rem + 6vw, 7rem)/0.9 var(--wordmark); text-transform: uppercase; overflow-wrap: anywhere; }
+  .next:hover .next-name { color: var(--forest-3); }
+  .next-line { color: var(--ink-2); }
+
+  @media (max-width: 760px) {
+    .cs-row { grid-template-columns: 1fr; }
+    .cs-links { justify-content: flex-start; }
+    .spec-item { border-left: 0; border-top: 1px solid var(--rule); padding-left: 0; }
+    .spec-item:first-child { border-top: 0; }
+    .pr-row, .lim-grid { grid-template-columns: 1fr; }
+    .pr-row .h2 { position: static; }
+  }
+</style>

@@ -1,0 +1,129 @@
+{
+  "title": "Choose the visual world for your portfolio",
+  "question": "The roll assigned The Drawing Set. Keep it, take my pick, or re-roll. Every option keeps ShopRank's paper, ink and red-mark DNA as inspiration.",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "The Drawing Set",
+      "kicker": "THE ROLL",
+      "lineage": "engineering drawing sets, whiteprints and red-pen redline markup",
+      "thesis": "Each project is one numbered sheet in an engineer's drawing set; every number is a measured dimension with its tolerance (the 95% CI).",
+      "palette": ["#f4f1ea", "#1d2a44", "#2f4fa8", "#c8312a", "#e9e3d4"],
+      "materials": ["whiteprint paper with a faint drafting grid", "ink linework and dimension lines", "red redline markup and revision clouds"],
+      "viewport": "Sheet 00, the cover: title block with name and 'AI Engineer', a live axonometric ink drawing of an embedding space (rotating point cloud, one query in red with its nearest neighbours dimensioned), and a sheet index listing the five projects as sheets 01 to 05; resume and email sit in the title block.",
+      "risk": "If the linework is timid it reads as a beige template; the drafting grammar (dimensions, sheet numbers, revision table) must be fully committed.",
+      "raised": [
+        {"from": "challenger-boarding-pass", "raise": "Signature motion: ShopRank's sheet reranks real keyword-search results into ShopRank's order in place, each row keeping its identity as it moves."},
+        {"from": "challenger-ikeda", "raise": "A dense tabular-numeral margin on every sheet: the measured figures packed in one column."},
+        {"from": "challenger-phosphor", "raise": "States print themselves as text in the title block (test150: pending, REV B), never as glowing badges."},
+        {"from": "challenger-crease", "raise": "Each sheet pairs two registered views of one system: a plan (what it does) and a section (how it was measured)."}
+      ]
+    },
+    {
+      "id": "model-pick",
+      "label": "The Lab Notebook Preprint",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "arXiv preprints and bound lab notebooks",
+      "thesis": "The portfolio as a short paper: abstract, numbered figures, results tables with CIs, and a limitations paragraph per project.",
+      "palette": ["#fbf9f4", "#1a1a1a", "#b3261e", "#e9e2cf"],
+      "materials": ["paper", "two-column print grid", "pencil annotations"],
+      "viewport": "A title block and abstract; Figure 1 is a live 3D embedding plot; numbered sections per project follow.",
+      "risk": "The most familiar choice and closest to ShopRank itself; it may read as a ShopRank copy in academic clothes."
+    },
+    {
+      "id": "challenger-boarding-pass",
+      "label": "Gate Board",
+      "verdict": "declined",
+      "lineage": "airport departure boards and boarding passes",
+      "palette": ["#111111", "#f2f2f2", "#ffb000"],
+      "materials": ["split-flap board", "segmented pass"],
+      "thesis": "Projects as flights on a board that reranks in place.",
+      "viewport": "A gate board listing five projects with status columns.",
+      "risk": "A travel metaphor says nothing about ML to a recruiter.",
+      "case": "Fuses on ShopRank's reranking only; loses audience identification and overall clarity.",
+      "kept": "Rerank-in-place motion that preserves row identity.",
+      "hero": "https://impeccable.style/worlds/cards/vernacular-ephemera-boarding-pass-and-gate-board-hero.webp"
+    },
+    {
+      "id": "challenger-ikeda",
+      "label": "Datamatics Field",
+      "verdict": "declined",
+      "lineage": "black-and-white data-sublime installations",
+      "palette": ["#000000", "#ffffff"],
+      "materials": ["barcode bars", "monospace numerals"],
+      "thesis": "The work as a strobing field of data.",
+      "viewport": "A black-and-white barcode wall with numbers in the margin.",
+      "risk": "Unreadable for a 30-second recruiter; strobing fights accessibility.",
+      "case": "Loses both axes: abstract, and it hides the projects.",
+      "kept": "Dense tabular numerals as a first-class column.",
+      "hero": "https://impeccable.style/worlds/cards/ikeda-datamatics-hero.webp"
+    },
+    {
+      "id": "challenger-phosphor",
+      "label": "Phosphor Terminal",
+      "verdict": "declined",
+      "lineage": "green-phosphor terminals",
+      "palette": ["#0a0f0a", "#33ff66"],
+      "materials": ["scanlines", "bitmap mono"],
+      "thesis": "The portfolio as a terminal transcript.",
+      "viewport": "A blinking cursor printing the projects as log lines.",
+      "risk": "The most common developer-portfolio cliché.",
+      "case": "Loses both axes: cliché for engineers, opaque for recruiters.",
+      "kept": "System states printed as text, not chrome.",
+      "hero": "https://impeccable.style/worlds/cards/signals-instruments-phosphor-terminal-midnight-hero.webp"
+    },
+    {
+      "id": "challenger-crease",
+      "label": "Curved-Crease Shell",
+      "verdict": "declined",
+      "lineage": "folded-paper geometry plates",
+      "palette": ["#f1ead9", "#2b2b2b"],
+      "materials": ["cotton paper", "compass arcs"],
+      "thesis": "One curved fold lifting paper into form.",
+      "viewport": "A cream disc folding along one arc.",
+      "risk": "Beautiful but says nothing about the work.",
+      "case": "Loses both axes.",
+      "kept": "Registered plan-and-section views.",
+      "hero": "https://impeccable.style/worlds/cards/paper-folds-pleats-deployable-curved-crease-shell-hero.webp"
+    },
+    {
+      "id": "challenger-accretion",
+      "label": "Accretion Disk",
+      "verdict": "declined",
+      "lineage": "black-hole renderings",
+      "palette": ["#000000", "#e8f0ff", "#d4a017", "#b5381c"],
+      "materials": ["shader light", "ring bands"],
+      "thesis": "A relativistic shader hero.",
+      "viewport": "A glowing disk bending around a black centre.",
+      "risk": "Pure spectacle; heavy on phones.",
+      "case": "Loses both axes: 3D without meaning.",
+      "kept": "Guided anchor navigation between fixed viewpoints.",
+      "hero": "https://impeccable.style/worlds/cards/galaxies-nebulae-deep-time-accretion-disk-threshold-hero.webp"
+    },
+    {
+      "id": "challenger-eboy",
+      "label": "Pixel Metropolis",
+      "verdict": "declined",
+      "lineage": "isometric pixel cities",
+      "palette": ["#ff2a2a", "#00c8ff", "#ffe600", "#ffffff"],
+      "materials": ["hard pixels", "isometric blocks"],
+      "thesis": "The work as a zoomable pixel city.",
+      "viewport": "An isometric city with a block per project.",
+      "risk": "A playful register undercuts a careful-evidence story.",
+      "case": "Loses both axes.",
+      "kept": "Detail revealed at a deeper zoom (detail callouts that open).",
+      "hero": "https://impeccable.style/worlds/cards/eboy-pixorama-metropolis-hero.webp"
+    }
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "canon": true,
+  "canonCard": {
+    "label": "The category standard",
+    "thesis": "A clean dark developer portfolio: big name, a grid of project cards, a glowing 3D blob.",
+    "palette": ["#0b0b0f", "#f5f5f7", "#7c5cff"],
+    "materials": ["clean grid", "glass cards"],
+    "viewport": "Name and title over a 3D blob, then a 2x3 grid of project cards.",
+    "risk": "Indistinguishable from thousands of developer portfolios by design."
+  },
+  "steer": true
+}
