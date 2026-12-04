@@ -19,9 +19,9 @@ Node 22 or later. Deployed on Vercel as a static Astro build (`vercel.json`: bui
 - `public/assets/data/demo.json`: ShopRank's 8 published dev-split example searches (126 products, Amazon's relevance
   labels, keyword-search and ShopRank orders from the ShopRank API; `typed` keeps the shopper's real typo where the
   spell-checker corrected it). Built by `scripts/make_demo_data.py`.
-- `src/components/Drawer.astro` + `src/scripts/drawer.ts`: the "Watch it re-rank" card drawer (CSS 3D). Server-rendered
-  in ShopRank's order, so it reads without JavaScript; with JavaScript the cards are dealt into keyword order and
-  re-filed into ShopRank's order. Still under `prefers-reduced-motion`.
+- `src/components/Podium.astro` + `src/scripts/podium.ts`: the "Watch it re-rank" card podium. Server-rendered in
+  ShopRank's order, so it reads without JavaScript; with JavaScript the cards are dealt into keyword order and
+  re-dealt into ShopRank's (FLIP animation, cards flip over). Still under `prefers-reduced-motion`.
 - `src/scripts/rank.worker.ts` + `src/scripts/ranker.ts`: run the published INT8 model
   ([jasirjru/shoprank-reranker-minilm-int8](https://huggingface.co/jasirjru/shoprank-reranker-minilm-int8), pinned
   revision) with onnxruntime-web (WASM, one thread) in a Web Worker, only after the visitor opts in. Tokenisation matches

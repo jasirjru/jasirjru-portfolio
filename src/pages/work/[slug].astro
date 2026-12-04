@@ -20,8 +20,21 @@ const { project: p } = Astro.props;
 const i = projects.findIndex((x) => x.slug === p.slug);
 const next = projects[(i + 1) % projects.length];
 const pad = (n: number): string => String(n).padStart(2, '0');
+// Short evidence notes, shown only when the project's repo supports them.
+const facts = [
+  { label: 'Test kept separate', text: p.heldOut },
+  { label: 'Speed and cost', text: p.cost },
+  { label: 'Who built it', text: p.mine },
+].filter((f): f is { label: string; text: string } => Boolean(f.text));
 ---
-<Base title={`${p.name} · ${site.name}`} description={`${p.name}: ${p.line} ${p.card}`} path={`/work/${p.slug}`}>
+<Base
+  title={`${p.name} · ${site.name}`}
+  description={p.description}
+  path={`/work/${p.slug}`}
+  ogImage={`/assets/og/${p.slug}.jpg`}
+  ogImageAlt={`${p.name} case study card: ${p.line}`}
+  ogType="article"
+>
   <article class="cs">
     <header class="cs-head wrap">
       <a class="back caps" href="/#work">← All work</a>
@@ -80,6 +93,39 @@ const pad = (n: number): string => String(n).padStart(2, '0');
             <div class="pr-body">{s.body.map((b) => <p>{b}</p>)}</div>
           </section>
         ))}
+
+        {p.tried && (
+          <section class="pr-row">
+            <h2 class="h2">What I tried</h2>
+            <div class="pr-body">
+              <p class="note">{p.tried.note}</p>
+              <dl class="tried">
+                {p.tried.rows.map((t) => (
+                  <div><dt>{t.what}</dt><dd>{t.result}</dd></div>
+                ))}
+              </dl>
+            </div>
+          </section>
+        )}
+
+        {p.failure && (
+          <section class="pr-row">
+            <h2 class="h2">One it got wrong</h2>
+            <div class="pr-body">
+              <p class="fail-case">{p.failure.case}</p>
+              <p>{p.failure.what}</p>
+            </div>
+          </section>
+        )}
+
+        {facts.length > 0 && (
+          <section class="pr-row">
+            <h2 class="h2">Behind the numbers</h2>
+            <dl class="pr-body facts">
+              {facts.map((f) => <div><dt class="caps">{f.label}</dt><dd>{f.text}</dd></div>)}
+            </dl>
+          </section>
+        )}
       </div>
     </div>
 
@@ -102,7 +148,8 @@ const pad = (n: number): string => String(n).padStart(2, '0');
 
 <style>
   .cs-head { padding-block: clamp(1.5rem, 4vw, 3rem) clamp(2rem, 4vw, 3rem); border-bottom: 1px solid var(--rule); }
-  .back { display: inline-block; text-decoration: none; color: var(--ink-2); margin-bottom: 1rem; }
+  /* 44px tall hit area; the negative top margin keeps the label where it sat before. */
+  .back { display: inline-flex; align-items: center; min-height: 44px; margin: -0.9rem 0 0.1rem; text-decoration: none; color: var(--ink-2); }
   .back:hover { color: var(--gold-ink); }
   .cs-name {
     font: 400 min(13rem, calc(min(100vw - 2 * var(--gutter), 1320px) / (var(--len) * 0.5)))/0.86 var(--wordmark);
@@ -111,7 +158,7 @@ const pad = (n: number): string => String(n).padStart(2, '0');
   .cs-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem 3rem; align-items: end; margin-top: clamp(1.2rem, 3vw, 2rem); }
   .cs-line { font: 500 var(--step-2)/1.2 var(--serif); letter-spacing: -0.025em; max-width: 30ch; }
   .cs-status { color: var(--gold-ink); margin-top: 1rem; }
-  .stack { display: flex; flex-wrap: wrap; gap: 0.2rem 0; list-style: none; padding: 0; margin-top: 0.7rem; color: var(--muted); font-size: 0.66rem; }
+  .stack { display: flex; flex-wrap: wrap; gap: 0.2rem 0; list-style: none; padding: 0; margin-top: 0.7rem; color: var(--muted); font-size: var(--label); }
   .stack li:not(:last-child)::after { content: "·"; margin-inline: 0.6rem; }
   .cs-links { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: flex-end; }
   .shot { margin-block: clamp(2rem, 4vw, 3rem) 0; }
@@ -129,7 +176,7 @@ const pad = (n: number): string => String(n).padStart(2, '0');
   .spec-item { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.6rem; padding: clamp(1.5rem, 3vw, 2.2rem) clamp(1rem, 2vw, 1.8rem); border-left: 1px solid var(--rule); }
   .spec-item:first-child { border-left: 0; padding-left: 0; }
   .spec-value { margin: 0; font: 500 clamp(2.4rem, 1.6rem + 2.6vw, 3.8rem)/1 var(--serif); letter-spacing: -0.035em; font-variant-numeric: lining-nums tabular-nums; }
-  .spec-value .vs { display: block; margin-top: 0.5rem; font: 500 var(--step--1)/1.3 var(--sans); color: var(--muted); }
+  .spec-value .vs { display: block; margin-top: 0.5rem; font: 500 var(--step--1)/1.3 var(--sans); letter-spacing: normal; word-spacing: normal; color: var(--muted); }
   .spec-label { font-size: var(--step--1); line-height: 1.4; color: var(--ink-2); max-width: 30ch; }
 
   .h2 { font: 500 var(--step-2)/1.1 var(--serif); letter-spacing: -0.025em; }
@@ -149,6 +196,16 @@ const pad = (n: number): string => String(n).padStart(2, '0');
   .pr-body { max-width: 65ch; }
   .pr-body p { color: var(--ink-2); font-size: var(--step-0); line-height: 1.65; }
   .pr-body p + p { margin-top: 1rem; }
+  .pr-body .note { font-size: var(--step--1); color: var(--muted); }
+  .tried { margin: 1rem 0 0; }
+  .tried div { padding-block: 0.9rem; border-top: 1px solid var(--rule); }
+  .tried dt { font-weight: 600; color: var(--ink); line-height: 1.45; }
+  .tried dd { margin: 0.3rem 0 0; color: var(--ink-2); line-height: 1.55; }
+  .pr-body .fail-case { font: 500 var(--step-1)/1.25 var(--serif); letter-spacing: -0.02em; color: var(--ink); }
+  .pr-body .fail-case + p { margin-top: 0.7rem; }
+  .facts { margin: 0; display: grid; gap: 1.4rem; }
+  .facts dt { color: var(--green); }
+  .facts dd { margin: 0.45rem 0 0; color: var(--ink-2); line-height: 1.6; }
 
   .limits { background: var(--forest-2); color: var(--paper); padding-block: clamp(3rem, 6vw, 5rem); margin-top: clamp(3rem, 6vw, 5rem); }
   .lim-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1.5rem 3rem; }

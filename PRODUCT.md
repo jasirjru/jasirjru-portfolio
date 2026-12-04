@@ -99,5 +99,5 @@ content or block reading. Works without JavaScript.
   the cursor and a one-time ink reveal. No full 3D model of the face (image-to-3D invents and blurs the drawing).
 - Project thumbnails: illustrations in the portrait's ink-and-gold style on the home page; real screenshots of the
   live pages on each case-study page (owner chose this, 3 Dec).
-- The ShopRank demo is a card drawer ("Watch it re-rank"), below the hero; owner chose the drawer from three mockups.
+- The ShopRank demo is a card podium ("Watch it re-rank"): results as playing cards, the top three on a podium. It replaced the card drawer on 4 Dec 2026; the owner chose it over a dealt row and a fanned hand.
 - Removed at the owner's request: the vertical side labels and the rotating award seal in the hero.

@@ -72,6 +72,22 @@ async function texture(gl: WebGL2RenderingContext, url: string, unit: number): P
   bmp.close();
 }
 
+/**
+ * The URL the figure's <img> actually loaded (srcset picks the 540w file on phones), so the texture fetch is
+ * served from the HTTP cache instead of downloading the full-size portrait a second time.
+ */
+async function loadedColorUrl(figure: HTMLElement, fallback: string): Promise<string> {
+  const img = figure.querySelector('img');
+  if (!img) return fallback;
+  if (!img.complete) {
+    await new Promise<void>((resolve) => {
+      img.addEventListener('load', () => resolve(), { once: true });
+      img.addEventListener('error', () => resolve(), { once: true });
+    });
+  }
+  return img.naturalWidth > 0 && img.currentSrc ? img.currentSrc : fallback;
+}
+
 export async function initPortrait(figure: HTMLElement, src: Maps): Promise<void> {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (reduce.matches) return;
@@ -93,7 +109,8 @@ export async function initPortrait(figure: HTMLElement, src: Maps): Promise<void
   const loc = gl.getAttribLocation(prog, 'p');
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  await Promise.all([texture(gl, src.color, 0), texture(gl, src.maps, 1)]);
+  const colorUrl = await loadedColorUrl(figure, src.color);
+  await Promise.all([texture(gl, colorUrl, 0), texture(gl, src.maps, 1)]);
   const u = (name: string): WebGLUniformLocation | null => gl.getUniformLocation(prog, name);
   gl.uniform1i(u('uColor'), 0);
   gl.uniform1i(u('uMaps'), 1);
