@@ -4,6 +4,30 @@
 @import '@fontsource-variable/newsreader/opsz.css';
 @import '@fontsource-variable/plus-jakarta-sans/wght.css';
 
+/* Metric-matched fallbacks so the web-font swap barely moves the page (case-study titles re-wrapped
+   and shifted ~77px at 390px wide). Widths and ascent/descent measured against the real faces in
+   Chromium; size-adjust also scales the overrides, so overrides = target / size-adjust. */
+@font-face { /* Anton caps run 89-98% of Impact's width; 89% keeps every project name from wrapping. */
+  font-family: 'Anton Fallback'; src: local('Impact'), local('Impact Regular');
+  size-adjust: 89%; ascent-override: 132.6%; descent-override: 37.1%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Anton Fallback Narrow'; src: local('Arial Narrow Bold'), local('ArialNarrow-Bold');
+  size-adjust: 79%; ascent-override: 149.4%; descent-override: 41.8%; line-gap-override: 0%;
+}
+@font-face { /* Newsreader's optical sizes run 95-102% of Georgia; 95% matches the 26-34px headings. */
+  font-family: 'Newsreader Fallback'; src: local('Georgia');
+  size-adjust: 95%; ascent-override: 77.9%; descent-override: 28.4%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Jakarta Fallback'; font-weight: 100 549; src: local('Arial'), local('ArialMT');
+  size-adjust: 104%; ascent-override: 100%; descent-override: 21.2%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Jakarta Fallback'; font-weight: 550 900; src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 99%; ascent-override: 105.1%; descent-override: 22.2%; line-gap-override: 0%;
+}
+
 :root {
   /* Paper */
   --paper: #f2eee3;
@@ -21,7 +45,7 @@
   --gold-ink: #7d5810; /* gold for text on paper (AA) */
   --glow: rgb(240 196 106 / 0.55);
 
-  /* Demo band (the drawer) */
+  /* Demo band (the card podium) */
   --cab-0: #0b1d14;
   --cab-1: #0f2619;
   --cab-2: #163a27;
@@ -43,14 +67,21 @@
   --line: rgb(236 230 210 / 0.14);
   --line-2: rgb(224 176 79 / 0.35);
   --rust: #9c3f24;
+  /* Card podium faces and edges */
+  --card-gold-hi: #fbecbf;
+  --card-gold-lo: #ecd38f;
+  --card-wrong: #efe7d9;
+  --card-wrong-lo: #e5dccb;
+  --brass-edge: rgb(168 123 38 / 0.55);
 
-  --wordmark: 'Anton', 'Arial Narrow', sans-serif;
-  --serif: 'Newsreader Variable', 'Newsreader', Georgia, Cambria, serif;
-  --sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --wordmark: 'Anton', 'Anton Fallback', 'Anton Fallback Narrow', 'Arial Narrow', sans-serif;
+  --serif: 'Newsreader Variable', 'Newsreader', 'Newsreader Fallback', Georgia, Cambria, serif;
+  --sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'Jakarta Fallback', ui-sans-serif, system-ui, sans-serif;
   --green: #1f6b47; /* label green (AA on paper) */
   --display: var(--sans);
   --mono: var(--sans);
 
+  --label: 0.72rem; /* smallest text size on the site (tracked caps labels, pills) */
   --step--2: 0.74rem;
   --step--1: clamp(0.84rem, 0.8rem + 0.15vw, 0.92rem);
   --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.08rem);
@@ -94,9 +125,9 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.22e
 .skip:focus { top: 1rem; }
 
 /* Tracked caps label for meta lines */
-.caps { font: 700 0.72rem/1.3 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; }
+.caps { font: 700 var(--label)/1.3 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; }
 /* Status pill with a dot: "LIVE BETA" */
-.pill { display: inline-flex; align-items: center; gap: 0.4rem; width: fit-content; padding: 0.3rem 0.65rem; border-radius: 99px; background: rgb(31 107 71 / 0.1); color: var(--green); font: 700 0.66rem/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; gap: 0.4rem; width: fit-content; padding: 0.3rem 0.65rem; border-radius: 99px; background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); font: 700 var(--label)/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
 .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
 /* Serif section title in sentence case */
@@ -104,9 +135,10 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.22e
 .title em { font-style: normal; }
 
 /* Arrow link: the reference's "View all projects ——→" */
-.arrow { display: inline-flex; align-items: center; min-height: 44px; gap: 0.9rem; font: 700 0.72rem/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
-.arrow::after { content: ""; width: 2.8rem; height: 1px; background: currentColor; transition: width 0.4s var(--ease); }
-.arrow:hover::after { width: 4rem; }
+.arrow { display: inline-flex; align-items: center; min-height: 44px; gap: 0.9rem; font: 700 var(--label)/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+/* The line grows with a transform (2.8rem -> 4rem) so hovering never re-flows neighbours. */
+.arrow::after { content: ""; flex: none; width: 2.8rem; height: 1px; background: currentColor; transform-origin: left center; transition: transform 0.4s var(--ease); }
+.arrow:hover::after { transform: scaleX(var(--arrow-grow, 1.43)); }
 @media (prefers-reduced-motion: reduce) { .arrow::after { transition: none; } }
 
 .btn {

@@ -1,4 +1,4 @@
-// Reviewer marks stamped on each product card. Shared by the server-rendered drawer and the client controller.
+// Reviewer marks stamped on each product card. Shared by the server-rendered podium and the client controller.
 // The SVG strings are constants (no visitor data), so inserting them as markup is safe.
 
 export type Label = 'Exact' | 'Substitute' | 'Complement' | 'Irrelevant';

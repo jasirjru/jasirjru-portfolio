@@ -1,0 +1,286 @@
+---
+// The ShopRank demo: real search results as playing cards. The top three stand on a podium, #4–#8 sit in a row.
+// Server-rendered in ShopRank's order, so it reads correctly with no JavaScript; src/scripts/podium.ts deals the
+// cards into keyword order and re-deals them into ShopRank's. Card positions live in CSS (data-slot), the script
+// only animates between them.
+import demo from '../../public/assets/data/demo.json';
+import { shoprankModel } from '../data/site';
+import { MARKS, type Label } from '../scripts/marks';
+
+const VISIBLE = 8;
+const PODIUM = 3;
+const LONG_QUERY = 24; // longer chip labels are cut visually by CSS, so they get the full text as a tooltip too
+const byId = new Map(demo.products.map((p) => [p.id, p]));
+const first = demo.queries[0];
+const labels = first.labels as Record<string, Label>;
+const cards = first.shoprank.map((id, slot) => ({
+  id,
+  slot,
+  title: byId.get(id)?.title ?? id,
+  brand: byId.get(id)?.brand ?? '',
+  label: labels[id],
+  was: first.bm25.indexOf(id) + 1,
+}));
+const firstExact = (ids: string[]): number => ids.findIndex((id) => labels[id] === 'Exact') + 1;
+const top5 = (ids: string[]): number => ids.slice(0, 5).filter((id) => labels[id] === 'Exact').length;
+---
+<div class="bench" data-podium data-model-repo={shoprankModel.repo} data-model-rev={shoprankModel.revision}>
+  <div class="controls">
+    <div class="chips" role="group" aria-label="Example searches" data-chips hidden>
+      {demo.queries.map((q, i) => {
+        const text = q.typed ?? q.q;
+        return (
+          <button type="button" data-q={i} aria-pressed={i === 0 ? 'true' : 'false'} title={text.length > LONG_QUERY ? text : undefined}>
+            <span class="q">{text}</span>{q.typed && <span class="note">&nbsp;(real typo)</span>}{q.ndcg.shoprank < q.ndcg.bm25 && <span class="note">&nbsp;(a loss)</span>}
+          </button>
+        );
+      })}
+    </div>
+    <div class="readout">
+      <div class="toggle" role="group" aria-label="Order of the cards" data-toggle hidden>
+        <button type="button" data-order="bm25" aria-pressed="false">Keyword search</button>
+        <button type="button" data-order="sr" aria-pressed="true">ShopRank</button>
+      </div>
+      <p class="verdict" data-verdict>
+        Exact matches in the top 5: <strong>{top5(first.bm25)}</strong> with keyword search, <strong>{top5(first.shoprank)}</strong> with ShopRank.
+        First exact match: #{firstExact(first.bm25)} with keyword search, #{firstExact(first.shoprank)} with ShopRank.
+      </p>
+    </div>
+  </div>
+
+  <div class="table">
+    <div class="deck" aria-hidden="true"><span>Rest of results</span></div>
+    <ol class="cards" data-cards aria-label={`Results for “${first.q}”, in ShopRank's order`}>
+      {cards.map((c) => (
+        <li
+          class:list={['card', MARKS[c.label].cls, c.slot >= PODIUM && 'is-row', c.slot >= VISIBLE && 'is-out', c.was > c.slot + 1 && c.slot < PODIUM && 'is-up']}
+          data-slot={c.slot < VISIBLE ? c.slot : 'out'}
+          data-id={c.id}
+        >
+          <span class="inner">
+            <span class="face">
+              <span class="idx"><span class="rank">#{c.slot + 1}</span> <span class="mark" set:html={MARKS[c.label].svg} /></span>
+              <span class="body">
+                <span class="ptitle">{c.title}</span>
+                <span class="meta">{c.brand}{c.brand && ' · '}{MARKS[c.label].text}</span>
+              </span>
+              <span class:list={['move', c.was > c.slot + 1 ? 'up' : 'down']}>{c.was !== c.slot + 1 && `${c.was > c.slot + 1 ? '↑' : '↓'} from #${c.was}`}</span>
+              <span class="corner" aria-hidden="true">#{c.slot + 1}</span>
+            </span>
+            <span class="back" aria-hidden="true"></span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  </div>
+
+  <div class="foot">
+    <p class="source">
+      Eight hand-picked development searches from Amazon’s Shopping Queries data, including one loss.
+      Marks are Amazon’s human labels.
+    </p>
+    <details class="live" data-live hidden>
+      <summary>Run my model in your browser <span>· {shoprankModel.downloadMB} MB download</span></summary>
+      <p>The 32 MB ShopRank model runs on your device, with no server. Type a search over the {demo.products.length} demo products: keyword search finds candidates, the model re-deals them.</p>
+      <form class="own" data-form>
+        <label class="sr" for="own-q">Your search</label>
+        <input id="own-q" name="q" type="search" maxlength="80" autocomplete="off" placeholder="iphone, chromebook, fridge…" />
+        <button class="btn btn-brass" type="submit" data-run>Re-deal</button>
+      </form>
+      <div class="bar" data-bar role="progressbar" aria-label="Model download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span></span></div>
+    </details>
+  </div>
+  <p class="sr" aria-live="polite" data-announce></p>
+</div>
+
+<script>
+  import { initPodium } from '../scripts/podium';
+  initPodium();
+</script>
+
+<style>
+  .bench { container-type: inline-size; position: relative; }
+
+  /* The table: every card position is a CSS slot, in units of the bench width (cqi). Wide layout first:
+     three portrait podium cards, then #4–#8 as a row of landscape (3:2) cards, so the bench fits one laptop screen. */
+  .table { position: relative; height: 49cqi; margin-top: 1.2rem; }
+  .cards { list-style: none; padding: 0; margin: 0; }
+  .deck {
+    position: absolute; left: 1cqi; top: 1cqi; width: 12cqi; height: 18.7cqi; rotate: -7deg; border-radius: 1.2cqi;
+    background: radial-gradient(circle at 50% 50%, rgb(240 196 106 / 0.3) 0 14%, transparent 15%), repeating-linear-gradient(45deg, var(--cab-3) 0 0.6cqi, var(--cab-2) 0.6cqi 1.2cqi);
+    border: 1.5px solid var(--line-2);
+    box-shadow: 0.5cqi 0.5cqi 0 var(--cab-1), 1cqi 1cqi 0 var(--cab-0), 0 2cqi 4cqi rgb(0 0 0 / 0.4);
+  }
+  .deck span { position: absolute; left: -2cqi; right: -2cqi; top: calc(100% + 1.6cqi); text-align: center; rotate: 7deg; font: 600 max(10px, 1.2cqi) var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+
+  .bench :global(.card) {
+    --w: 18cqi; --h: calc(var(--w) * 1.56); --x: 41cqi; --y: 30cqi; --r: 0deg;
+    position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); rotate: var(--r);
+    z-index: 1;
+  }
+  .bench :global(.card[data-slot='0']) { --w: 19cqi; --x: 40.5cqi; --y: 0cqi; z-index: 4; }
+  .bench :global(.card[data-slot='1']) { --w: 19cqi; --x: 19.5cqi; --y: 2.5cqi; --r: -3deg; z-index: 3; }
+  .bench :global(.card[data-slot='2']) { --w: 19cqi; --x: 61.5cqi; --y: 4.5cqi; --r: 3deg; z-index: 3; }
+  .bench :global(.card[data-slot='3']) { --x: 0.5cqi; --y: 36.5cqi; }
+  .bench :global(.card[data-slot='4']) { --x: 20.75cqi; --y: 36.5cqi; }
+  .bench :global(.card[data-slot='5']) { --x: 41cqi; --y: 36.5cqi; }
+  .bench :global(.card[data-slot='6']) { --x: 61.25cqi; --y: 36.5cqi; }
+  .bench :global(.card[data-slot='7']) { --x: 81.5cqi; --y: 36.5cqi; }
+  .bench :global(.card[data-slot='out']) { --w: 12cqi; --x: 1cqi; --y: 1cqi; --r: -7deg; z-index: 0; }
+  .bench :global(.card.is-out) { opacity: 0; visibility: hidden; }
+
+  /* A card: a face and a back, so it can flip over while it travels. */
+  .bench :global(.inner) { position: absolute; inset: 0; display: block; transform-style: preserve-3d; }
+  .bench :global(.face), .bench :global(.back) { position: absolute; inset: 0; display: block; border-radius: calc(var(--w) * 0.07); backface-visibility: hidden; }
+  .bench :global(.back) {
+    transform: rotateY(180deg);
+    background: radial-gradient(circle at 50% 50%, rgb(240 196 106 / 0.35) 0 14%, transparent 15%), repeating-linear-gradient(45deg, var(--cab-3) 0 0.6cqi, var(--cab-2) 0.6cqi 1.2cqi);
+    border: 1.5px solid var(--brass);
+  }
+  .bench :global(.face) {
+    background: linear-gradient(170deg, var(--card), var(--card-2));
+    color: var(--card-ink);
+    box-shadow: inset 0 0 0 1px var(--card-rule), 0 1.4cqi 3cqi rgb(0 0 0 / 0.38);
+    padding: calc(var(--w) * 0.07);
+    overflow: hidden;
+  }
+  .bench :global(.face::before) { content: ""; position: absolute; inset: calc(var(--w) * 0.035); border: 1px solid rgb(27 42 32 / 0.16); border-radius: calc(var(--w) * 0.045); pointer-events: none; }
+  .bench :global(.is-exact .face) { background: linear-gradient(165deg, var(--card-gold-hi), var(--card-gold) 55%, var(--card-gold-lo)); box-shadow: inset 0 0 0 1px var(--brass-edge), 0 1.4cqi 3cqi rgb(0 0 0 / 0.38); }
+  .bench :global(.is-up .face) { box-shadow: inset 0 0 0 1px var(--brass-edge), 0 0 0 0.3cqi var(--brass), 0 0 4cqi var(--brass-glow), 0 1.4cqi 3cqi rgb(0 0 0 / 0.38); }
+  .bench :global(.is-wrong .face) { background: linear-gradient(170deg, var(--card-wrong), var(--card-wrong-lo)); }
+
+  .bench :global(.idx) { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--w) * 0.03); }
+  .bench :global(.rank), .bench :global(.corner) { font: 500 calc(var(--w) * 0.17)/0.9 var(--serif); letter-spacing: -0.035em; }
+  .bench :global(.mark) { display: grid; place-items: center; width: calc(var(--w) * 0.13); height: calc(var(--w) * 0.13); min-width: 16px; min-height: 16px; border-radius: 50%; }
+  .bench :global(.mark svg) { width: 62%; height: 62%; }
+  .bench :global(.is-exact .mark) { background: var(--card-ink); color: var(--brass-hi); }
+  .bench :global(.is-sub .mark), .bench :global(.is-comp .mark) { box-shadow: inset 0 0 0 1.5px var(--card-ink-2); color: var(--card-ink-2); }
+  .bench :global(.is-wrong .mark) { box-shadow: inset 0 0 0 1.5px var(--rust); color: var(--rust); }
+  .bench :global(.is-wrong .rank), .bench :global(.is-wrong .corner) { color: var(--rust); }
+  .bench :global(.corner) { position: absolute; right: calc(var(--w) * 0.07); bottom: calc(var(--w) * 0.07); rotate: 180deg; opacity: 0.85; }
+
+  .bench :global(.body) { display: flex; flex-direction: column; gap: calc(var(--w) * 0.035); margin-top: calc(var(--w) * 0.06); }
+  .bench :global(.ptitle) {
+    font: 600 max(11.5px, calc(var(--w) * 0.074))/1.25 var(--sans); letter-spacing: -0.01em;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden;
+  }
+  .bench :global(.meta) { font-size: max(10px, calc(var(--w) * 0.058)); line-height: 1.3; color: var(--card-ink-2); }
+  .bench :global(.is-wrong .meta) { color: var(--rust); }
+  .bench :global(.move) {
+    position: absolute; left: calc(var(--w) * 0.07); bottom: calc(var(--w) * 0.08);
+    font: 700 max(10px, calc(var(--w) * 0.056))/1 var(--sans); white-space: nowrap; padding: 0.35em 0.65em; border-radius: 99px; font-variant-numeric: tabular-nums;
+  }
+  .bench :global(.move:empty) { display: none; }
+  .bench :global(.move.up) { background: var(--card-ink); color: var(--brass-hi); }
+  .bench :global(.move.down) { color: var(--rust); box-shadow: inset 0 0 0 1px currentColor; }
+
+  /* Wide row cards (#4–#8) lie landscape: rank and mark across the top, the move badge top right, two lines of title. */
+  @container (width > 560px) {
+    .bench :global(.card.is-row) { --h: calc(var(--w) * 2 / 3); }
+    .bench :global(.is-row .face) { display: flex; flex-direction: column; padding-block: calc(var(--w) * 0.055); }
+    .bench :global(.is-row .idx) { flex-direction: row; align-items: center; gap: calc(var(--w) * 0.045); }
+    .bench :global(.is-row .rank) { font-size: max(16px, calc(var(--w) * 0.13)); }
+    .bench :global(.is-row .body) { margin-top: calc(var(--w) * 0.04); gap: calc(var(--w) * 0.02); min-height: 0; }
+    .bench :global(.is-row .ptitle) { -webkit-line-clamp: 2; line-clamp: 2; }
+    .bench :global(.is-row .meta) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bench :global(.is-row .move) { top: calc(var(--w) * 0.065); right: calc(var(--w) * 0.07); bottom: auto; left: auto; font-size: max(11px, calc(var(--w) * 0.056)); }
+    .bench :global(.is-row .corner) { display: none; }
+  }
+  /* A narrower bench (small laptops, tablets) has no room for the badge beside the rank: row cards go square with
+     the badge at the foot, and podium titles take one line less so the badge never covers them. */
+  @container (560px < width <= 780px) {
+    .table { height: 55cqi; }
+    .bench :global(.card.is-row) { --h: var(--w); }
+    .bench :global(.is-row .move) { top: auto; right: auto; bottom: calc(var(--w) * 0.07); left: calc(var(--w) * 0.07); }
+    .bench :global(.ptitle) { -webkit-line-clamp: 4; line-clamp: 4; }
+  }
+
+  /* With JavaScript the cards are dealt when the table comes into view; a timed reveal guards against a failed script. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .bench:not(.is-static) :global(.card:not(.dealt)) { opacity: 0; animation: reveal 0s 4s forwards; }
+  }
+  @keyframes reveal { to { opacity: 1; } }
+
+  .controls { position: relative; z-index: 2; display: grid; gap: 0.8rem; }
+  .readout { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; }
+  .toggle { display: inline-flex; padding: 3px; border-radius: 99px; background: rgb(0 0 0 / 0.25); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .toggle button { min-height: 44px; padding: 0 1rem; border: 0; border-radius: 99px; background: none; cursor: pointer; font: 600 var(--step--1) var(--sans); color: var(--text-2); }
+  .toggle button[aria-pressed='true'] { background: var(--brass); color: var(--card-ink); }
+  .toggle button:not([aria-pressed='true']):hover { color: var(--text); }
+  .verdict { flex: 1 1 18rem; font-size: var(--step--1); color: var(--text-2); }
+  .verdict :global(strong) { color: var(--brass-hi); font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .chips button {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.85rem; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--line); background: rgb(0 0 0 / 0.15); color: var(--text-2);
+    font: 500 0.84rem var(--sans); white-space: nowrap; transition: border-color 0.2s, color 0.2s;
+  }
+  /* The full search is in the markup (and so in the button's name); long ones are only cut on screen. */
+  .chips .q { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
+  .chips button:hover { border-color: var(--line-2); color: var(--text); }
+  .chips button[aria-pressed='true'] { border-color: var(--brass); color: var(--brass-hi); background: rgb(224 176 79 / 0.08); }
+  .note { color: var(--text-3); }
+  .foot { position: relative; z-index: 2; display: grid; gap: 0.9rem; margin-top: 1.2rem; }
+  .source { font-size: 0.8rem; color: var(--text-3); max-width: 34rem; line-height: 1.45; }
+  .live { border-top: 1px solid var(--line); padding-top: 0.6rem; max-width: 36rem; }
+  .live summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; font-size: var(--step--1); color: var(--brass-hi); width: fit-content; }
+  .live summary span { color: var(--text-3); font-weight: 400; margin-left: 0.3rem; }
+  .live p { font-size: 0.86rem; color: var(--text-2); margin: 0.2rem 0 0.6rem; }
+  .own { display: flex; gap: 0.5rem; }
+  .own input {
+    flex: 1; min-width: 0; min-height: 44px; padding: 0 0.9rem; border-radius: 8px;
+    border: 1px solid var(--line-2); background: rgb(0 0 0 / 0.25); font-size: 0.9rem; color: var(--text);
+  }
+  .own input::placeholder { color: var(--text-3); }
+  .own input:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 1px; }
+  .bar { height: 4px; margin-top: 0.7rem; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .bar span { display: block; height: 100%; width: 0; background: var(--brass); transition: width 0.2s; }
+
+  /* Phones: the podium stays, #4–#8 become full-width strips so their names stay readable. */
+  @container (max-width: 560px) {
+    .table { height: 132cqi; margin-top: 1.2rem; }
+    .deck { display: none; }
+    .bench :global(.card[data-slot='0']) { --w: 31cqi; --x: 34.5cqi; --y: 0cqi; }
+    .bench :global(.card[data-slot='1']) { --w: 31cqi; --x: 1cqi; --y: 6cqi; --r: -3deg; }
+    .bench :global(.card[data-slot='2']) { --w: 31cqi; --x: 68cqi; --y: 9.5cqi; --r: 3deg; }
+    .bench :global(.card.is-row) { --w: 100cqi; --h: 13cqi; --x: 0cqi; --r: 0deg; }
+    .bench :global(.card[data-slot='3']) { --y: 61cqi; }
+    .bench :global(.card[data-slot='4']) { --y: 75.5cqi; }
+    .bench :global(.card[data-slot='5']) { --y: 90cqi; }
+    .bench :global(.card[data-slot='6']) { --y: 104.5cqi; }
+    .bench :global(.card[data-slot='7']) { --y: 119cqi; }
+    .bench :global(.card[data-slot='out']) { --w: 31cqi; --h: calc(31cqi * 1.56); --x: 34.5cqi; --y: 40cqi; --r: 0deg; }
+
+    /* One row of chips that scrolls sideways, so the cards start right under the toggle. The padding keeps focus
+       rings inside the scroller; the end padding lets the last chip scroll clear of the fade. */
+    .chips {
+      flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
+      margin: -6px; padding: 6px 2.5rem 6px 6px; scroll-padding-inline: 6px 2.5rem;
+      mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chips button { flex: none; scroll-snap-align: start; }
+
+    .bench :global(.ptitle) { font-size: max(12px, 3.2cqi); -webkit-line-clamp: 4; line-clamp: 4; }
+    .bench :global(.meta) { font-size: max(12px, 2.6cqi); }
+    .bench :global(.rank), .bench :global(.corner) { font-size: max(16px, 5.4cqi); }
+    .bench :global(.move) { font-size: max(12px, 2.5cqi); }
+    /* A narrow card has no room for both the move badge and the corner rank; the rank is already top left, on one
+       line with the mark so the title, brand and badge all fit. */
+    .bench :global(.move:not(:empty) + .corner) { display: none; }
+    .bench :global(.idx) { flex-direction: row; align-items: center; }
+
+    /* Strips: rank and mark on the left, one line of title, the move badge on the right. */
+    .bench :global(.is-row .face) { display: flex; align-items: center; gap: 3cqi; padding: 0 3cqi; border-radius: 1.6cqi; }
+    .bench :global(.is-row .face::before) { inset: 0.8cqi; border-radius: 1.1cqi; }
+    .bench :global(.is-row .back) { border-radius: 1.6cqi; }
+    .bench :global(.is-row .idx) { flex-direction: row; align-items: center; gap: 2cqi; flex: none; }
+    .bench :global(.is-row .rank) { font-size: max(16px, 5cqi); min-width: 8cqi; }
+    .bench :global(.is-row .mark) { width: 5cqi; height: 5cqi; }
+    .bench :global(.is-row .body) { margin: 0; min-width: 0; flex: 1; gap: 0.6cqi; }
+    .bench :global(.is-row .ptitle) { -webkit-line-clamp: 1; line-clamp: 1; font-size: max(12px, 3.4cqi); }
+    .bench :global(.is-row .meta) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bench :global(.is-row .move) { position: static; flex: none; }
+    .bench :global(.is-row .corner) { display: none; }
+  }
+</style>

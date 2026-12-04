@@ -71,7 +71,7 @@ headings and figures in sentence case, Plus Jakarta Sans text, tracked green cap
 
 - **Paper and ink** carry the page. Text is `ink` (#141814) or `ink-2`; helper text `muted` (#5f655c, AA on paper).
 - **Forest** owns two places only: the disc behind the portrait and the demo band (`cab-0`/`cab-1`).
-- **Gold** is light, not paint: the portrait's glow, the brass fittings of the drawer, the right-answer cards.
+- **Gold** is light, not paint: the portrait's glow, the brass edges of the demo cards, the right-answer cards.
   Small gold text on paper uses `gold-ink`; labels on paper use `green`.
 - **Rust** marks wrong products on the demo cards, nowhere else.
 
@@ -87,16 +87,17 @@ headings and figures in sentence case, Plus Jakarta Sans text, tracked green cap
 - **Project card**: an ink-and-gold illustration (720x648, tilts toward the pointer with a gold sheen), a Newsreader
   numeral, the name, one plain line, the figure with its test and baseline.
 - **Results strip**: real result bars (ours as a forest-to-gold line, the baseline as an ink tick), each naming its test.
-- **Card drawer** (demo band): CSS-3D index cards in an enamel drawer with a brass rod and label holder. Rank on the
-  left, reviewer mark, title and brand, and a badge "↑ from #8" in ShopRank's order. Chips and the order toggle sit
-  above the drawer.
+- **Card podium** (demo band): results as playing cards (5:8). The top three stand on a podium as large cards, #4–#8 sit
+  in a row of smaller cards (full-width strips on phones). Each card has its rank and reviewer mark in the corner, the
+  title and brand, and a badge "↑ from #8" in ShopRank's order. Exact matches are gold. Chips and the order toggle sit
+  above the table; a face-down deck holds the rest of the results.
 - **Case study**: Anton project name, Newsreader one-liner, a spec strip of figures with "vs baseline" captions, a
   framed screenshot of the live page, a results chart with 95% intervals, numbered steps, and the limits on a dark band.
 
 ## Motion
 
 One authored moment per surface. Hero: the signature writes on, the sun glows up, the portrait draws itself in ink and then turns
-toward the pointer with a moving gold light. Demo: cards lift out of the drawer, travel, and drop into ShopRank's order.
+toward the pointer with a moving gold light. Demo: cards are dealt from the deck, then lift, flip over and fly to their place in ShopRank's order.
 Elsewhere only scroll-driven fades (CSS `animation-timeline: view()`). All of it stops under `prefers-reduced-motion`.
 
 ## Do's and Don'ts
