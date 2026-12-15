@@ -1,0 +1,71 @@
+---
+// A project's short film. Nothing but the poster loads until the visitor presses play (preload="none").
+// Works without JavaScript through the native controls; the script only adds the large play button.
+import type { Film } from '../data/projects';
+
+interface Props { film: Film; name: string }
+const { film, name } = Astro.props;
+---
+<figure id="film" class="film wrap" aria-label={`${name} film`}>
+  <div class="frame">
+    <video controls playsinline preload="none" poster={film.poster} width="1920" height="1080" aria-label={`${name} film, ${film.length}, with sound and captions`}>
+      <source src={film.av1} type='video/mp4; codecs="av01.0.09M.08, mp4a.40.2"' />
+      <source src={film.h264} type="video/mp4" />
+      <track kind="captions" src={film.captions} srclang="en" label="English" />
+      <a href={film.h264}>Download the film (MP4)</a>
+    </video>
+    <button class="play" type="button" hidden>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor" /></svg>
+      <span>Watch the film</span><span class="len">{film.length}</span>
+    </button>
+  </div>
+  <figcaption>
+    <p>{film.note}</p>
+    <details>
+      <summary>Read the transcript</summary>
+      <p>{film.transcript}</p>
+    </details>
+  </figcaption>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.film').forEach((film) => {
+    const video = film.querySelector('video');
+    const play = film.querySelector<HTMLButtonElement>('.play');
+    if (!video || !play) return;
+    play.hidden = false;
+    video.controls = false;
+    const start = (): void => { play.hidden = true; video.controls = true; };
+    video.addEventListener('play', start, { once: true });
+    play.addEventListener('click', () => {
+      start();
+      video.focus({ preventScroll: true });
+      // If the browser refuses to start it, the native controls are already showing.
+      video.play().catch(() => undefined);
+    });
+  });
+</script>
+
+<style>
+  .film { margin-block: clamp(2rem, 4vw, 3rem) 0; scroll-margin-top: 1.5rem; }
+  .frame { position: relative; overflow: hidden; border-radius: 10px; background: var(--paper-2); box-shadow: 0 1px 0 var(--rule), 0 30px 60px -30px rgb(16 36 26 / 0.45); }
+  video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  .play {
+    position: absolute; left: clamp(0.8rem, 2vw, 1.6rem); bottom: clamp(0.8rem, 2vw, 1.6rem);
+    display: inline-flex; align-items: center; gap: 0.7rem; min-height: 52px; padding: 0.8rem 1.4rem 0.8rem 1.1rem;
+    border: 0; background: var(--ink); color: var(--paper); cursor: pointer;
+    font: 600 var(--step--2)/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase;
+    transition: background-color 0.2s;
+  }
+  /* The whole poster is the button's hit area. */
+  .play::before { content: ""; position: absolute; inset: -100vmax; }
+  .play:hover { background: var(--forest); }
+  .play svg { color: var(--gold-hi); }
+  .len { color: var(--text-2); letter-spacing: 0.06em; text-transform: none; }
+  figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 2rem; margin-top: 0.7rem; font-size: var(--step--1); color: var(--muted); }
+  figcaption > p { max-width: 75ch; line-height: 1.5; }
+  details { max-width: 65ch; }
+  summary { display: inline-flex; align-items: center; min-height: 24px; cursor: pointer; text-decoration: underline; text-underline-offset: 0.22em; }
+  summary:hover { color: var(--gold-ink); }
+  details p { margin-top: 0.5rem; color: var(--ink-2); line-height: 1.6; }
+</style>

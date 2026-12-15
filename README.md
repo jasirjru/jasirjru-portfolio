@@ -38,6 +38,12 @@ Node 22 or later. Deployed on Vercel as a static Astro build (`vercel.json`: bui
 - `public/assets/work/*.webp`: project thumbnails drawn in the portrait's style (FLUX.2 Klein 4B, local);
   `*-site.webp` are screenshots of the live project pages (3 Dec 2026).
 
+## The ShopRank film
+
+- `public/assets/film/`: the 46-second film as 1080p AV1 and a 720p H.264 fallback, with a poster and English captions.
+  Shown by `src/components/Film.astro` from a project's optional `film` field; only the poster loads before play.
+- Music: "Cat Walk" by Arulo, Mixkit Stock Music Free License (web and social use allowed; not TV, radio or games).
+
 ## Content
 
 - `src/data/projects.ts`: every project's text, numbers, results charts and limits. Each number comes from that

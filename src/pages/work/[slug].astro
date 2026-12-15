@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import { projects, type Project } from '../../data/projects';
 import { site } from '../../data/site';
 import ResultsChart from '../../components/ResultsChart.astro';
+import Film from '../../components/Film.astro';
 
 // Real screenshots of the live project pages (captured 3 Dec 2026); the others show their illustration.
 const SHOTS: Record<string, { src: string; w: number; h: number; href: string; alt: string }> = {
@@ -56,6 +57,8 @@ const facts = [
         )}
       </div>
     </header>
+
+    {p.film && <Film film={p.film} name={p.name} />}
 
     {SHOTS[p.slug] ? (
       <figure class="shot wrap">
