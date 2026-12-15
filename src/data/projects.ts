@@ -51,6 +51,18 @@ export interface Failure {
   what: string;
 }
 
+/** A short film about the project, in public/assets/film */
+export interface Film {
+  av1: string;
+  h264: string;
+  poster: string;
+  captions: string;
+  /** e.g. "46 s" */
+  length: string;
+  note: string;
+  transcript: string;
+}
+
 export interface Project {
   slug: string;
   name: string;
@@ -64,6 +76,7 @@ export interface Project {
   stack: string[];
   stats: Stat[];
   links: Link[];
+  film?: Film;
   /** Pipeline steps for the "how it works" strip */
   steps: string[];
   results?: Results;
@@ -99,6 +112,15 @@ export const projects: Project[] = [
       { label: 'Code', href: 'https://github.com/jasirjru/shoprank' },
       { label: 'Model', href: 'https://huggingface.co/jasirjru/shoprank-reranker-minilm-int8' },
     ],
+    film: {
+      av1: '/assets/film/shoprank-film-1080.mp4',
+      h264: '/assets/film/shoprank-film-720.mp4',
+      poster: '/assets/film/shoprank-film-poster.webp',
+      captions: '/assets/film/shoprank-film.en.vtt',
+      length: '46 s',
+      note: 'Real products, both real rankings. The film follows one console from #8 to #1; keyword search’s first exact match for “ps5” is a PS5 game at #4, and another PS5 console is at #6. Computer-generated voice. Music: “Cat Walk” by Arulo (Mixkit).',
+      transcript: 'Search a shop for a PS5. The first three results are all for PlayStation 4. This is a real PS5. It’s down at number eight. The shop matched your words. Not what you meant. ShopRank reads every result, and puts the right one first. It understands “without”. It knows “four” can be a number. It even fixes your typos. On Amazon’s public test, 8,956 searches, keyword search got the top result right 63 percent of the time. ShopRank? 75 percent. It’s one small file, and it runs on a laptop. And it’s live, right now. ShopRank. The right product, first.',
+    },
     results: {
       title: 'Official test set, scored once',
       note: 'nDCG over the full candidate list, 8,956 US searches. Lines show 95% confidence intervals. Higher is better.',
